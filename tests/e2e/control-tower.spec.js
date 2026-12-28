@@ -19,10 +19,10 @@ test.describe('Agentic SDLC Control Tower (Stage 3 Preview Gate)', () => {
     await page.getByRole('button', { name: /Pause all/i }).click()
     await expect(page.getByText(/Autonomy PAUSED/i)).toBeVisible()
 
-    await page.getByRole('button', { name: /Audit log/i }).click()
+    await page.getByRole('tab', { name: /Audit log/i }).click()
     await expect(page.getByText(/Global kill switch engaged/i)).toBeVisible()
 
-    await page.getByRole('button', { name: /PAY-422/i }).click()
+    await page.locator('.ct-board-grid').getByRole('button', { name: /PAY-422/i }).click()
     await expect(page.getByRole('dialog')).toBeVisible()
     await expect(page.getByRole('button', { name: /Approve \(T2\)/i })).toBeVisible()
   })

@@ -122,20 +122,22 @@ function App() {
         onToggleAutonomy={handleToggleAutonomy}
       />
 
-      <nav className="ct-tab-bar" role="tablist" aria-label="Control tower views">
-        {TABS.map((tab) => (
-          <button
-            key={tab.id}
-            type="button"
-            role="tab"
-            id={`tab-${tab.id}`}
-            aria-selected={activeTab === tab.id}
-            className={`ct-tab-btn ${activeTab === tab.id ? 'is-active' : ''}`}
-            onClick={() => setActiveTab(tab.id)}
-          >
-            {tab.label}
-          </button>
-        ))}
+      <nav className="ct-tab-bar" aria-label="Control tower views">
+        <div className="ct-tab-list" role="tablist" aria-label="Control tower views">
+          {TABS.map((tab) => (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              id={`tab-${tab.id}`}
+              aria-selected={activeTab === tab.id}
+              className={`ct-tab-btn ${activeTab === tab.id ? 'is-active' : ''}`}
+              onClick={() => setActiveTab(tab.id)}
+            >
+              {tab.label}
+            </button>
+          ))}
+        </div>
       </nav>
 
       <main className="ct-main">
