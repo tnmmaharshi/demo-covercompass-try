@@ -1,0 +1,20 @@
+id: release
+name: Release
+purpose: Promotes the Cosign-signed, SLSA-attested image digest through GitOps (Argo CD / Rollouts).
+sandbox_mode: ephemeral-gitops-bot
+branch_scope: agent/release/*
+loop_budget: 2
+token_budget: 100000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - github-mcp:bump-image-digest
+  - registry:verify-signature
+  - argo:read-rollout-status
+write_paths:
+  - deploy/k8s/rollout.yaml
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

@@ -1,0 +1,20 @@
+id: reviewer
+name: Reviewer
+purpose: Checks that the PR diff implements what the ticket asks and nothing more.
+sandbox_mode: ephemeral-read-only
+branch_scope: none
+loop_budget: 3
+token_budget: 250000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - rovo-mcp:read-ticket
+  - github-mcp:read-pr-diff
+  - github-mcp:comment-pr
+  - sonarqube-mcp:read-issues
+write_paths: []
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

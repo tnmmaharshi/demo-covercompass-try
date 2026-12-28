@@ -1,0 +1,19 @@
+id: refiner
+name: Refiner
+purpose: Turns the ticket into testable acceptance criteria and asks clarifying questions to the PO.
+sandbox_mode: ephemeral-read-only
+branch_scope: none
+loop_budget: 3
+token_budget: 120000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - rovo-mcp:read-ticket
+  - rovo-mcp:comment-question
+  - confluence:read-prd
+write_paths: []
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

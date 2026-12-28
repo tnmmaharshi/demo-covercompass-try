@@ -1,0 +1,25 @@
+# yaml-language-server: $schema=https://coderabbit.ai/integrations/schema.v2.json
+language: "en-US"
+early_access: false
+reviews:
+  profile: "assertive"
+  request_changes_workflow: true
+  high_level_summary: true
+  poem: false
+  review_status: true
+  auto_review:
+    enabled: true
+    drafts: false
+    base_branches:
+      - main
+  path_instructions:
+    - path: ".github/**"
+      instructions: "Verify every GitHub Action is pinned to a full 40-char commit SHA, permissions are least-privilege, and no static cloud secrets or pull_request_target triggers are introduced."
+    - path: "policy/**"
+      instructions: "Confirm T2 changes still require human approval, agents cannot self-approve false positives, and loop/token budget guards remain enforced."
+    - path: "agents/**"
+      instructions: "Verify least privilege: no agent may have write access to .github/, policy/, .semgrep/, .gitleaks.toml, or deploy/k8s/admission-policy.yaml."
+    - path: "src/**"
+      instructions: "Check for XSS sinks, accessibility (ARIA labels, keyboard navigation, contrast), and ensure untrusted ticket/PR content is sanitized before rendering."
+chat:
+  auto_reply: true

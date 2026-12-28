@@ -1,0 +1,15 @@
+# Protected governance, CI/CD, and security policy paths.
+# Agents may propose changes via PR, but human owners MUST review and approve.
+# Currently assigned to @tnmmaharshi; swap to @org/team if moving to a GitHub org.
+
+/.github/                         @tnmmaharshi
+/.gitleaks.toml                   @tnmmaharshi
+/.semgrep/                        @tnmmaharshi
+/.coderabbit.yaml                 @tnmmaharshi
+/sonar-project.properties         @tnmmaharshi
+/policy/                          @tnmmaharshi
+/agents/                          @tnmmaharshi
+/deploy/k8s/admission-policy.yaml @tnmmaharshi
+/scripts/verify-*.mjs             @tnmmaharshi
+/Dockerfile                       @tnmmaharshi
+/nginx.conf                       @tnmmaharshi

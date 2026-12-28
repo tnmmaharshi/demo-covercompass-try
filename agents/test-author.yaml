@@ -1,0 +1,21 @@
+id: test-author
+name: Test author
+purpose: Writes failing unit, integration, or BDD/Gherkin-mapped tests for every acceptance scenario first.
+sandbox_mode: ephemeral-workspace
+branch_scope: agent/feat/*
+loop_budget: 5
+token_budget: 400000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - rovo-mcp:read-ticket
+  - github-mcp:read-repo
+  - github-mcp:commit-agent-branch
+  - runner:unit-tests
+write_paths:
+  - tests/
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

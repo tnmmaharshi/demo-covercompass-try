@@ -1,0 +1,34 @@
+# Ephemeral Agent Sandbox Egress Allowlist (Slide 3 - B. Agent sandbox)
+# Blocks all lateral cluster traffic and arbitrary internet egress by default.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: agent-sandbox-egress-allowlist
+  namespace: agent-sandboxes
+spec:
+  podSelector:
+    matchLabels:
+      workload: agent-sandbox
+  policyTypes:
+    - Ingress
+    - Egress
+  ingress: []
+  egress:
+    # DNS resolution inside cluster only
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    # Internal Tool Gateway (MCP proxy) only; agents never reach cloud APIs directly.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tool-gateway
+      ports:
+        - protocol: TCP
+          port: 8443

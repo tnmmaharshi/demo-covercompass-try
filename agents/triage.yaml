@@ -1,0 +1,19 @@
+id: triage
+name: Triage
+purpose: Classifies each failed gate as code, test, flaky, or environment and routes findings to the right owner.
+sandbox_mode: ephemeral-read-only
+branch_scope: none
+loop_budget: 4
+token_budget: 180000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - github-mcp:read-check-logs
+  - rovo-mcp:comment-ticket
+  - telemetry:read-ci-metrics
+write_paths: []
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

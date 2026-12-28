@@ -1,0 +1,42 @@
+rules:
+  - id: no-dangerous-inner-html
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Avoid dangerouslySetInnerHTML in React components to prevent XSS.
+    pattern: dangerouslySetInnerHTML
+
+  - id: no-eval-or-new-function
+    languages: [javascript, typescript]
+    severity: ERROR
+    message: Avoid eval() or new Function() to prevent arbitrary code execution.
+    pattern-either:
+      - pattern: eval(...)
+      - pattern: new Function(...)
+
+  - id: no-target-blank-without-noopener
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: Links using target="_blank" should include rel="noopener noreferrer".
+    pattern: <a target="_blank" ...>...</a>
+    pattern-not: <a ... rel="noopener noreferrer" ...>...</a>
+
+  - id: require-sha-pinned-github-action
+    languages: [yaml]
+    severity: ERROR
+    message: GitHub Actions must be pinned to a full 40-character commit SHA instead of a mutable tag.
+    paths:
+      include:
+        - .github/workflows/*.yml
+        - .github/workflows/*.yaml
+    patterns:
+      - pattern-regex: "uses:\\s+[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+(?:/[A-Za-z0-9_.-]+)?@(?![0-9a-f]{40}\\b)[^\\s#]+"
+
+  - id: forbid-pull-request-target-checkout-head
+    languages: [yaml]
+    severity: ERROR
+    message: Never combine pull_request_target with untrusted PR head checkout to prevent CI secret theft.
+    paths:
+      include:
+        - .github/workflows/*.yml
+        - .github/workflows/*.yaml
+    pattern-regex: "pull_request_target"

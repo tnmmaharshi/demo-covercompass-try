@@ -1,0 +1,19 @@
+title = "my-demo Agentic SDLC Gitleaks Configuration"
+
+[extend]
+useDefault = true
+
+[[rules]]
+id = "generic-bearer-token-literal"
+description = "Detects hardcoded Bearer tokens in source or config files"
+regex = '''(?i)authorization\s*[:=]\s*["']bearer\s+[a-z0-9._-]{20,}["']'''
+tags = ["auth", "token", "agentic-sdlc"]
+
+[allowlist]
+description = "Exclude build artifacts and lockfiles"
+paths = [
+  '''node_modules/''',
+  '''dist/''',
+  '''package-lock\.json$''',
+  '''tests/unit/inputGuard\.test\.mjs$''',
+]

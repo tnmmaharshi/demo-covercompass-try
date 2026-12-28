@@ -1,0 +1,20 @@
+id: sre-observer
+name: SRE observer
+purpose: Watches production Prometheus SLOs, canary analysis, and error rates; opens Jira bug tickets on regression or rollback.
+sandbox_mode: ephemeral-read-only
+branch_scope: none
+loop_budget: 2
+token_budget: 120000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - prometheus:query-slo
+  - otel:read-traces
+  - rovo-mcp:create-bug-ticket
+  - slack:send-alert
+write_paths: []
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

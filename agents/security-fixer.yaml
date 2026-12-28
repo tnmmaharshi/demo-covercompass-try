@@ -1,0 +1,27 @@
+id: security-fixer
+name: Security fixer
+purpose: Fixes Semgrep, Trivy, Gitleaks, or Dependency Review findings with minimal changes or proposes false positives for human sign-off.
+sandbox_mode: ephemeral-workspace
+branch_scope: agent/sec/*
+loop_budget: 5
+token_budget: 350000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - github-mcp:read-repo
+  - github-mcp:commit-agent-branch
+  - github-mcp:propose-false-positive
+  - scanner:semgrep-cli
+  - scanner:trivy-cli
+  - scanner:gitleaks-cli
+write_paths:
+  - src/
+  - package.json
+  - package-lock.json
+  - Dockerfile
+  - nginx.conf
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

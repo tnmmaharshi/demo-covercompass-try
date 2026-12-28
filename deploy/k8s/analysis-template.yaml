@@ -1,0 +1,49 @@
+apiVersion: argoproj.io/v1alpha1
+kind: AnalysisTemplate
+metadata:
+  name: slo-canary-gate
+  namespace: production
+spec:
+  args:
+    - name: service-name
+      value: my-demo-canary
+  metrics:
+    - name: error-rate-under-1pct
+      interval: 1m
+      count: 3
+      successCondition: result[0] < 0.01
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            sum(rate(http_requests_total{service="{{args.service-name}}",status=~"5.."}[2m]))
+            /
+            clamp_min(sum(rate(http_requests_total{service="{{args.service-name}}"}[2m])), 1)
+
+    - name: p95-latency-within-slo
+      interval: 1m
+      count: 3
+      successCondition: result[0] <= 0.5
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            histogram_quantile(
+              0.95,
+              sum(rate(http_request_duration_seconds_bucket{service="{{args.service-name}}"}[2m])) by (le)
+            )
+
+    - name: cpu-saturation-under-80pct
+      interval: 1m
+      count: 3
+      successCondition: result[0] < 0.80
+      failureLimit: 1
+      provider:
+        prometheus:
+          address: http://prometheus.monitoring.svc.cluster.local:9090
+          query: |
+            avg(rate(container_cpu_usage_seconds_total{namespace="production",pod=~"my-demo.*"}[2m]))
+            /
+            avg(kube_pod_container_resource_limits{namespace="production",pod=~"my-demo.*",resource="cpu"})

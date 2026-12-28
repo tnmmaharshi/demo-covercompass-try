@@ -1,0 +1,29 @@
+id: coder
+name: Coder
+purpose: Implements each task on an isolated agent branch until Stage 1 checks and tests pass.
+sandbox_mode: ephemeral-workspace
+branch_scope: agent/feat/*
+loop_budget: 5
+token_budget: 900000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - rovo-mcp:read-ticket
+  - github-mcp:read-repo
+  - github-mcp:commit-agent-branch
+  - github-mcp:open-draft-pr
+  - sonarqube-mcp:read-issues
+  - runner:lint-and-build
+  - runner:unit-tests
+  - scanner:gitleaks-cli
+  - scanner:semgrep-cli
+  - scanner:coderabbit-cli
+write_paths:
+  - src/
+  - public/
+  - index.html
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

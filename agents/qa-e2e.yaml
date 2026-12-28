@@ -1,0 +1,21 @@
+id: qa-e2e
+name: QA / E2E
+purpose: Runs Playwright browser, accessibility, and visual regression tests against the ephemeral PR preview environment.
+sandbox_mode: ephemeral-preview-client
+branch_scope: agent/qa/*
+loop_budget: 4
+token_budget: 350000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - playwright-mcp:run-browser
+  - playwright-mcp:capture-screenshot
+  - github-mcp:comment-pr
+  - scanner:axe-a11y
+write_paths:
+  - tests/e2e/
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

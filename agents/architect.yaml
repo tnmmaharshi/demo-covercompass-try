@@ -1,0 +1,20 @@
+id: architect
+name: Architect
+purpose: Maps cross-service impact, writes the ADR/design note, and assigns risk tier (T0/T1/T2).
+sandbox_mode: ephemeral-workspace
+branch_scope: agent/plan/*
+loop_budget: 3
+token_budget: 200000
+risk_tiers:
+  - T0
+  - T1
+  - T2
+tool_allowlist:
+  - rovo-mcp:read-ticket
+  - github-mcp:read-repo
+  - github-mcp:write-adr
+write_paths:
+  - docs/adr/
+allowed_secrets: []
+can_modify_checks: false
+can_accept_false_positives: false

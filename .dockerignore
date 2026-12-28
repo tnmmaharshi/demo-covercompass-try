@@ -1,0 +1,17 @@
+node_modules
+dist
+.git
+.github
+tests
+perf
+policy
+agents
+deploy
+observability
+scripts
+playwright-report
+test-results
+coverage
+*.log
+.env*
+.DS_Store
