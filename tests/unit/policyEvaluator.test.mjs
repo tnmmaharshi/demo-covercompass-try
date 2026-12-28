@@ -1,3 +1,4 @@
+import fs from 'node:fs'
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import {
@@ -78,5 +79,17 @@ describe('OPA governance policy mirror', () => {
       changedFiles: ['src/App.jsx'],
     })
     assert.equal(allowed.allowed, true)
+  })
+
+  it('protects the same paths in the app and in the OPA policy', () => {
+    const list = (file, pattern) =>
+      [...fs.readFileSync(new URL(`../../${file}`, import.meta.url), 'utf8').match(pattern)[1].matchAll(/["']([^"']+)["']/g)].map((m) => m[1])
+    const app = list('src/lib/policyEvaluator.js', /PROTECTED_PREFIXES = \[([^\]]+)\]/)
+    const opa = list('policy/agent_boundaries.rego', /protected_prefixes := \[([^\]]+)\]/)
+    assert.deepEqual(app, opa)
+    for (const file of ['CLAUDE.md', 'agents/coder.yaml', '.github/workflows/claude-coder.yml']) {
+      const result = evaluateAgentBoundary({ actorType: 'agent', agentId: 'coder', changedFiles: [file] })
+      assert.equal(result.allowed, false, file)
+    }
   })
 })

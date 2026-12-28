@@ -39,3 +39,30 @@ jobs:
           curl -fsSL -o /tmp/opa https://openpolicyagent.org/downloads/v1.0.0/opa_linux_amd64_static
           chmod +x /tmp/opa
           /tmp/opa check policy/
+
+  agent-boundary:
+    name: Agent Cannot Edit Its Own Checks
+    if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      # The base branch is checked out, so the agent cannot change the script that judges it.
+      - name: Checkout base branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          fetch-depth: 0
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Reject changes to protected files
+        env:
+          BRANCH: ${{ github.head_ref }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          git fetch origin "pull/$PR_NUMBER/head"
+          git diff --name-only --no-renames -z HEAD...FETCH_HEAD > "$RUNNER_TEMP/changed"
+          node scripts/verify-agent-boundary.mjs "$BRANCH" < "$RUNNER_TEMP/changed"

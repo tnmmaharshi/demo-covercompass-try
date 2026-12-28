@@ -11,6 +11,9 @@ protected_prefixes := [
   "sonar-project.properties",
   "deploy/k8s/admission-policy.yaml",
   "scripts/verify-",
+  "scripts/check-",
+  "agents/",
+  "CLAUDE.md",
 ]
 
 # Agents are treated as untrusted workers (Slide 3 & Slide 6):

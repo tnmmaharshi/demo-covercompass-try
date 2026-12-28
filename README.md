@@ -27,6 +27,28 @@ npm run dev     # then open http://localhost:5173
 3. Create an issue about a **database migration**. It is risky (T2), so it waits under **Needs attention** until you click **Approve (T2)**, once for the plan and once for the release.
 4. **Pause all** stops every agent. **Clear board** starts again. On an empty board, **Load sample data** shows a busy team.
 
+## The Real AI Coder on GitHub
+
+`.github/workflows/claude-coder.yml` runs Claude on real issues. The dashboard is still a simulation and does not show this work.
+
+**Set up once** (repository admin):
+
+1. Install the Claude GitHub App on this repository only: <https://github.com/apps/claude>.
+2. In Settings → Secrets and variables → Actions, add **one** secret:
+   - `ANTHROPIC_API_KEY`: a key from <https://platform.claude.com>. Set a monthly spend limit there first.
+   - or `CLAUDE_CODE_OAUTH_TOKEN`: for Claude Pro or Max. Create it with `npx @anthropic-ai/claude-code setup-token`.
+3. In Settings → Rules → Rulesets, protect `main`: require a pull request and require the checks to pass.
+
+**Use it:**
+
+1. Issues → New issue → **AI task**. Describe the work and submit.
+2. Claude replies on the issue and ticks off its steps as it goes.
+3. When it finishes, click **Create a PR** in its reply. **Files changed** shows the work.
+4. To ask for changes, comment on the pull request starting with `@claude`.
+5. Merge when you are happy. Claude cannot merge.
+
+Only people with write access can start it. Each run stops after 60 turns or 30 minutes.
+
 ## Local Commands
 
 ```bash

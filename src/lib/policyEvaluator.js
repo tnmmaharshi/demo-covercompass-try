@@ -7,6 +7,9 @@ const PROTECTED_PREFIXES = [
   'sonar-project.properties',
   'deploy/k8s/admission-policy.yaml',
   'scripts/verify-',
+  'scripts/check-',
+  'agents/',
+  'CLAUDE.md',
 ]
 
 /**
