@@ -3,6 +3,7 @@ import { useState } from 'react'
 export function ActivityPanel({ events, onOpenTicket }) {
   const [tab, setTab] = useState('activity')
 
+  
   const displayed =
     tab === 'audit' ? events.filter((evt) => evt.kind === 'control') : events
 
