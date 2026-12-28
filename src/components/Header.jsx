@@ -9,6 +9,8 @@ export function Header({
   onTeamChange,
   onTimeRangeChange,
   onToggleAutonomy,
+  onNewIssue,
+  onClear,
 }) {
   return (
     <header className="ct-header">
@@ -59,7 +61,7 @@ export function Header({
       </div>
 
       <div className="ct-header-actions">
-        <span className="ct-sample-tag">Illustrative sample data</span>
+        <span className="ct-sample-tag">Simulated agents</span>
         <span
           className={`ct-status-pill ${autonomyEnabled ? 'is-on' : 'is-paused'}`}
           role="status"
@@ -74,6 +76,12 @@ export function Header({
           onClick={onToggleAutonomy}
         >
           {autonomyEnabled ? '■ Pause all' : '▶ Resume all'}
+        </button>
+        <button type="button" className="ct-reset-btn" onClick={onClear}>
+          Clear board
+        </button>
+        <button type="button" className="ct-new-btn" onClick={onNewIssue}>
+          + New issue
         </button>
       </div>
     </header>

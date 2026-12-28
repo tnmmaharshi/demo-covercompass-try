@@ -4,6 +4,7 @@ import {
   ARCHITECTURE_LAYERS,
   GOVERNANCE_RAIL,
   SECURITY_CONTROLS,
+  SECURITY_RATIONALE,
 } from '../data/architectureData.js'
 import { wrapAsUntrustedData } from '../lib/inputGuard.js'
 
@@ -61,6 +62,9 @@ export function ArchitectureAgentsView() {
         <div className="ct-agent-grid">
           {AGENT_TEAM.map((agent) => (
             <article key={agent.id} className="ct-agent-card">
+              <svg className="ct-agent-icon" viewBox="0 0 24 24" aria-hidden="true">
+                <path d={agent.icon} />
+              </svg>
               <h3>{agent.name}</h3>
               <p>{agent.purpose}</p>
               <dl>
@@ -80,6 +84,10 @@ export function ArchitectureAgentsView() {
             </article>
           ))}
         </div>
+        <p className="ct-agent-foot">
+          Each agent has its own instructions, tool allowlist and permissions. None of them can
+          change the checks that judge its work.
+        </p>
       </section>
 
       <section className="ct-dark-card">
@@ -96,6 +104,15 @@ export function ArchitectureAgentsView() {
                   <li key={b}>{b}</li>
                 ))}
               </ul>
+            </article>
+          ))}
+        </div>
+
+        <div className="ct-why-grid">
+          {SECURITY_RATIONALE.map((item) => (
+            <article key={item.title} className="ct-why-card">
+              <h3>{item.title}</h3>
+              <p>{item.body}</p>
             </article>
           ))}
         </div>

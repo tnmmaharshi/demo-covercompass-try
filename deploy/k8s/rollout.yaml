@@ -6,7 +6,8 @@ metadata:
   labels:
     app: my-demo-control-tower
 spec:
-  replicas: 3
+  # Without a traffic router, weight = share of pods: 20 replicas make 5% exactly one pod.
+  replicas: 20
   revisionHistoryLimit: 5
   selector:
     matchLabels:
@@ -15,6 +16,10 @@ spec:
     metadata:
       labels:
         app: my-demo-control-tower
+      annotations:
+        prometheus.io/scrape: "true"
+        prometheus.io/port: "4040"
+        prometheus.io/path: /metrics
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -63,6 +68,31 @@ spec:
               mountPath: /var/cache/nginx
             - name: nginx-run
               mountPath: /var/run
+            - name: metrics-config
+              mountPath: /etc/nginx/metrics.d/metrics.conf
+              subPath: metrics.conf
+        - name: metrics
+          image: ghcr.io/martin-helmich/prometheus-nginxlog-exporter/exporter:v1@sha256:62987d855bb07edc5d126b926751c733e6683a6a6d2844026d3af332bac654be
+          args: ["-config-file", "/etc/exporter/exporter.yaml"]
+          ports:
+            - name: metrics
+              containerPort: 4040
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: metrics-config
+              mountPath: /etc/exporter/exporter.yaml
+              subPath: exporter.yaml
       volumes:
         - name: tmp
           emptyDir: {}
@@ -70,6 +100,9 @@ spec:
           emptyDir: {}
         - name: nginx-run
           emptyDir: {}
+        - name: metrics-config
+          configMap:
+            name: my-demo-metrics
   strategy:
     canary:
       canaryService: my-demo-canary
@@ -80,15 +113,26 @@ spec:
         - analysis:
             templates:
               - templateName: slo-canary-gate
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
         - setWeight: 25
         - pause: { duration: 5m }
         - analysis:
             templates:
               - templateName: slo-canary-gate
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
         - setWeight: 50
         - pause: { duration: 5m }
         - analysis:
             templates:
               - templateName: slo-canary-gate
+            args:
+              - name: canary-hash
+                valueFrom:
+                  podTemplateHashValue: Latest
         - setWeight: 100
-      abortScaleDownDelaySeconds: 30

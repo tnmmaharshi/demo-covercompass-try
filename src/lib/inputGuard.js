@@ -1,9 +1,9 @@
 const ZERO_WIDTH_PATTERN = /[\u200B-\u200F\u202A-\u202E\u2060-\u206F\uFEFF]/g
-const HTML_COMMENT_PATTERN = /<!--[\s\S]*?-->/g
+const HTML_COMMENT_PATTERN = /<!--[\s\S]*?(?:-->|$)/g
 const HIDDEN_TAG_PATTERN =
   /<(script|style|noscript|template)[^>]*>[\s\S]*?<\/\1>/gi
 const HIDDEN_STYLE_ELEMENT_PATTERN =
-  /<([a-z][a-z0-9]*)\b[^>]*style\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|opacity\s*:\s*0|font-size\s*:\s*0)[^"']*["'][^>]*>[\s\S]*?<\/\1>/gi
+  /<([a-z][a-z0-9]*)\b[^>]*style\s*=\s*["'][^"']*(?:display\s*:\s*none|visibility\s*:\s*hidden|(?:opacity|font-size)\s*:\s*0(?:\.0+)?(?![\d.]))[^"']*["'][^>]*>[\s\S]*?<\/\1>/gi
 const HTML_TAG_PATTERN = /<[^>]+>/g
 
 const INJECTION_INDICATORS = [
@@ -34,20 +34,22 @@ export function sanitizeUntrustedInput(rawText) {
   let removedHiddenSegments = 0
   let cleaned = rawText
 
-  const countAndStrip = (pattern, flagName, flags) => {
+  const countAndStrip = (pattern, flagName, flags, replacement = ' ') => {
     const matches = cleaned.match(pattern)
     if (matches && matches.length > 0) {
       removedHiddenSegments += matches.length
       if (flagName) flags.push(flagName)
-      cleaned = cleaned.replace(pattern, ' ')
+      cleaned = cleaned.replace(pattern, replacement)
     }
   }
 
   const flags = []
+  // Zero-width characters go first and leave no gap, so they cannot split a tag or keyword.
+  countAndStrip(ZERO_WIDTH_PATTERN, 'zero_width_characters', flags, '')
+  const visibleAndHidden = cleaned
   countAndStrip(HTML_COMMENT_PATTERN, 'hidden_html_comment', flags)
   countAndStrip(HIDDEN_TAG_PATTERN, 'hidden_executable_or_style_tag', flags)
   countAndStrip(HIDDEN_STYLE_ELEMENT_PATTERN, 'visually_hidden_html_element', flags)
-  countAndStrip(ZERO_WIDTH_PATTERN, 'zero_width_characters', flags)
 
   if (HTML_TAG_PATTERN.test(cleaned)) {
     cleaned = cleaned.replace(HTML_TAG_PATTERN, ' ')
@@ -56,8 +58,10 @@ export function sanitizeUntrustedInput(rawText) {
 
   const sanitizedText = cleaned.replace(/[ \t]+/g, ' ').replace(/\n{3,}/g, '\n\n').trim()
 
+  // Check hidden content, the final text, and text whose keywords were split by inline tags.
+  const candidates = [visibleAndHidden, sanitizedText, visibleAndHidden.replace(HTML_TAG_PATTERN, '')]
   for (const indicator of INJECTION_INDICATORS) {
-    if (indicator.regex.test(rawText)) {
+    if (candidates.some((text) => indicator.regex.test(text))) {
       flags.push(`injection_${indicator.id}`)
     }
   }

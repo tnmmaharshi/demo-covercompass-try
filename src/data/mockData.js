@@ -331,8 +331,8 @@ export const INITIAL_TICKETS = [
     stage: 'gates',
     tier: 'T1',
     agent: 'Triage',
-    statusNote: 'CI 8/8',
-    loopsUsed: 8,
+    statusNote: 'CI 6/8',
+    loopsUsed: 6,
     loopBudget: 8,
     tokensUsed: 765000,
     tokenBudget: 900000,
@@ -466,6 +466,7 @@ export const INITIAL_TICKETS = [
     tier: 'T1',
     agent: 'Release',
     statusNote: 'canary 50%',
+    canaryWeight: 50,
     loopsUsed: 2,
     loopBudget: 5,
     tokensUsed: 410000,
@@ -590,15 +591,36 @@ export const INITIAL_ACTIVITY = [
   },
 ]
 
-export const SPEND_BY_AGENT = [
-  { agent: 'Coder', tokens: 130_000_000, cost: 780 },
-  { agent: 'Test author', tokens: 48_000_000, cost: 250 },
-  { agent: 'QA / E2E', tokens: 24_000_000, cost: 140 },
-  { agent: 'Reviewer', tokens: 22_000_000, cost: 110 },
-  { agent: 'Security fixer', tokens: 12_000_000, cost: 70 },
-  { agent: 'Refiner', tokens: 7_000_000, cost: 45 },
-  { agent: 'Architect', tokens: 9_000_000, cost: 41 },
-]
+// Totals match "Cost per done ticket" x tickets done in each range.
+export const SPEND_BY_RANGE = {
+  'Last 7 days': [
+    { agent: 'Coder', tokens: 30_000_000, cost: 186 },
+    { agent: 'Test author', tokens: 11_000_000, cost: 61 },
+    { agent: 'QA / E2E', tokens: 6_000_000, cost: 34 },
+    { agent: 'Reviewer', tokens: 5_000_000, cost: 27 },
+    { agent: 'Security fixer', tokens: 3_000_000, cost: 18 },
+    { agent: 'Refiner', tokens: 2_000_000, cost: 11 },
+    { agent: 'Architect', tokens: 2_000_000, cost: 10 },
+  ],
+  'Last 30 days': [
+    { agent: 'Coder', tokens: 130_000_000, cost: 760 },
+    { agent: 'Test author', tokens: 48_000_000, cost: 250 },
+    { agent: 'QA / E2E', tokens: 24_000_000, cost: 140 },
+    { agent: 'Reviewer', tokens: 22_000_000, cost: 110 },
+    { agent: 'Security fixer', tokens: 12_000_000, cost: 70 },
+    { agent: 'Refiner', tokens: 7_000_000, cost: 45 },
+    { agent: 'Architect', tokens: 9_000_000, cost: 41 },
+  ],
+  'Last 90 days': [
+    { agent: 'Coder', tokens: 320_000_000, cost: 1797 },
+    { agent: 'Test author', tokens: 118_000_000, cost: 591 },
+    { agent: 'QA / E2E', tokens: 59_000_000, cost: 331 },
+    { agent: 'Reviewer', tokens: 54_000_000, cost: 260 },
+    { agent: 'Security fixer', tokens: 30_000_000, cost: 166 },
+    { agent: 'Refiner', tokens: 18_000_000, cost: 106 },
+    { agent: 'Architect', tokens: 22_000_000, cost: 97 },
+  ],
+}
 
 export const DONE_PER_WEEK = [
   { week: 'W1', autonomous: 7, assisted: 7 },
@@ -615,15 +637,35 @@ export const DONE_PER_WEEK = [
   { week: 'W12', autonomous: 23, assisted: 8 },
 ]
 
-export const FIRST_PASS_BY_GATE = [
-  { gate: 'Build + tests', rate: 74 },
-  { gate: 'CodeRabbit', rate: 61 },
-  { gate: 'SonarQube gate', rate: 79 },
-  { gate: 'Semgrep', rate: 88 },
-  { gate: 'Trivy', rate: 92 },
-  { gate: 'E2E preview', rate: 83 },
-  { gate: 'Canary analysis', rate: 97 },
-]
+export const FIRST_PASS_BY_RANGE = {
+  'Last 7 days': [
+    { gate: 'Build + tests', rate: 76 },
+    { gate: 'CodeRabbit', rate: 64 },
+    { gate: 'SonarQube gate', rate: 81 },
+    { gate: 'Semgrep', rate: 77 },
+    { gate: 'Trivy', rate: 93 },
+    { gate: 'E2E preview', rate: 85 },
+    { gate: 'Canary analysis', rate: 98 },
+  ],
+  'Last 30 days': [
+    { gate: 'Build + tests', rate: 74 },
+    { gate: 'CodeRabbit', rate: 61 },
+    { gate: 'SonarQube gate', rate: 79 },
+    { gate: 'Semgrep', rate: 86 },
+    { gate: 'Trivy', rate: 92 },
+    { gate: 'E2E preview', rate: 83 },
+    { gate: 'Canary analysis', rate: 97 },
+  ],
+  'Last 90 days': [
+    { gate: 'Build + tests', rate: 70 },
+    { gate: 'CodeRabbit', rate: 57 },
+    { gate: 'SonarQube gate', rate: 76 },
+    { gate: 'Semgrep', rate: 88 },
+    { gate: 'Trivy', rate: 90 },
+    { gate: 'E2E preview', rate: 80 },
+    { gate: 'Canary analysis', rate: 96 },
+  ],
+}
 
 export const CI_LOOPS_HISTOGRAM = [
   { bucket: '1', count: 34 },
@@ -636,30 +678,10 @@ export const CI_LOOPS_HISTOGRAM = [
   { bucket: '8+', count: 4 },
 ]
 
-export const INITIAL_ALERTS = [
+// Ticket alerts are derived from live state; this one is about a gate, not a ticket.
+export const GATE_ALERTS = [
   {
-    id: 'al-1',
-    severity: 'error',
-    ticketId: 'PAY-398',
-    title: 'PAY-398 · Agent blocked',
-    detail: 'checkout E2E flaky after 3 retries',
-  },
-  {
-    id: 'al-2',
-    severity: 'warn',
-    ticketId: 'PAY-422',
-    title: 'PAY-422 · Tier 2 approval',
-    detail: 'DB migration waiting 2 h for owner',
-  },
-  {
-    id: 'al-3',
-    severity: 'warn',
-    ticketId: 'PAY-405',
-    title: 'PAY-405 · budget 85% used',
-    detail: '8 of 8 CI loops, same test failing',
-  },
-  {
-    id: 'al-4',
+    id: 'semgrep-first-pass',
     severity: 'info',
     ticketId: null,
     title: 'Semgrep first-pass ▼ 9 pts',

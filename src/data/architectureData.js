@@ -178,6 +178,7 @@ export const SECURITY_CONTROLS = [
 export const AGENT_TEAM = [
   {
     id: 'refiner',
+    icon: 'M9 18h6M10 21h4M8.5 15a6 6 0 1 1 7 0c-.6.5-.9 1.200-.9 2H9.400c0-.8-.3-1.500-.9-2Z',
     name: 'Refiner',
     purpose: 'Turns the ticket into testable acceptance criteria',
     sandbox: 'ephemeral-read-only',
@@ -186,6 +187,7 @@ export const AGENT_TEAM = [
   },
   {
     id: 'architect',
+    icon: 'M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.200 2.200M16.200 16.200l2.200 2.200M18.400 5.600l-2.200 2.200M7.800 16.200l-2.200 2.200M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8Z',
     name: 'Architect',
     purpose: 'Maps impact, writes the design note, sets the risk tier',
     sandbox: 'ephemeral-workspace',
@@ -194,6 +196,7 @@ export const AGENT_TEAM = [
   },
   {
     id: 'test-author',
+    icon: 'M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18ZM8 12l3 3 5-6',
     name: 'Test author',
     purpose: 'Writes failing tests for every scenario first',
     sandbox: 'ephemeral-workspace',
@@ -202,6 +205,7 @@ export const AGENT_TEAM = [
   },
   {
     id: 'coder',
+    icon: 'M8 7l-5 5 5 5M16 7l5 5-5 5M14 4l-4 16',
     name: 'Coder',
     purpose: 'Implements each task until tests and checks pass',
     sandbox: 'ephemeral-workspace',
@@ -210,6 +214,7 @@ export const AGENT_TEAM = [
   },
   {
     id: 'reviewer',
+    icon: 'M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14ZM16 16l5 5',
     name: 'Reviewer',
     purpose: 'Checks the change does what the ticket asks, nothing more',
     sandbox: 'ephemeral-read-only',
@@ -218,6 +223,7 @@ export const AGENT_TEAM = [
   },
   {
     id: 'security-fixer',
+    icon: 'M5 11h14v9H5ZM8 11V8a4 4 0 0 1 8 0v3M12 14v3',
     name: 'Security fixer',
     purpose: 'Fixes scanner findings with minimal changes',
     sandbox: 'ephemeral-workspace',
@@ -226,6 +232,7 @@ export const AGENT_TEAM = [
   },
   {
     id: 'triage',
+    icon: 'M4 5h16l-6 8v6l-4-2v-4Z',
     name: 'Triage',
     purpose: 'Sorts each failure: code, test, flaky or environment',
     sandbox: 'ephemeral-read-only',
@@ -234,6 +241,7 @@ export const AGENT_TEAM = [
   },
   {
     id: 'qa-e2e',
+    icon: 'M7 4l12 8-12 8Z',
     name: 'QA / E2E',
     purpose: 'Runs browser tests in a preview environment',
     sandbox: 'ephemeral-preview-client',
@@ -242,6 +250,7 @@ export const AGENT_TEAM = [
   },
   {
     id: 'release',
+    icon: 'M21 3L3 10l7 4 4 7ZM10 14L21 3',
     name: 'Release',
     purpose: 'Promotes the signed build through GitOps',
     sandbox: 'ephemeral-gitops-bot',
@@ -250,10 +259,22 @@ export const AGENT_TEAM = [
   },
   {
     id: 'sre-observer',
+    icon: 'M4 4h16v16H4ZM7 14l3-4 3 3 4-5',
     name: 'SRE observer',
     purpose: 'Watches production health; opens bug tickets',
     sandbox: 'ephemeral-read-only',
     budget: '2 loops · 120k tok',
     writes: 'None',
+  },
+]
+
+export const SECURITY_RATIONALE = [
+  {
+    title: 'Why it matters: prompt injection',
+    body: 'In 2026, researchers showed crafted issues and PR comments steering coding agents in CI into leaking secrets. Our agents hold none to leak.',
+  },
+  {
+    title: 'Why it matters: tool supply chain',
+    body: 'In March 2026, 76 of 77 trivy-action tags were repointed to credential-stealing code. Pinning every action to a commit SHA blocks this.',
   },
 ]

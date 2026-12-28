@@ -50,7 +50,7 @@ export function KpiStrip({ summary, preset }) {
         <article key={card.label} className="ct-kpi-card">
           <div className="ct-kpi-label">{card.label}</div>
           <div className="ct-kpi-value">{card.value}</div>
-          <div className={`ct-kpi-sub ${card.tone === 'positive' ? 'is-positive' : ''}`}>
+          <div className={`ct-kpi-sub ${card.tone === 'positive' && !preset.neutral ? 'is-positive' : ''}`}>
             {card.sub}
           </div>
         </article>

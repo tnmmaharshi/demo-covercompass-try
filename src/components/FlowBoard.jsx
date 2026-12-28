@@ -5,7 +5,15 @@ import {
   groupTicketsByStage,
 } from '../lib/controlTower.js'
 
-export function FlowBoard({ tickets, onSelectTicket, selectedTicketId }) {
+export function FlowBoard({
+  tickets,
+  doneTickets,
+  isEmpty,
+  onSelectTicket,
+  onNewIssue,
+  onLoadSample,
+  selectedTicketId,
+}) {
   const grouped = groupTicketsByStage(tickets)
 
   return (
@@ -13,9 +21,27 @@ export function FlowBoard({ tickets, onSelectTicket, selectedTicketId }) {
       <div className="ct-panel-head">
         <h2 id="flow-board-heading">Live flow board</h2>
         <span className="ct-panel-meta">
-          {tickets.length} tickets · loop counter shows used / budget
+          {tickets.length} {tickets.length === 1 ? 'ticket' : 'tickets'} · loop counter shows used / budget
         </span>
       </div>
+
+      {isEmpty && (
+        <div className="ct-start">
+          <h3>Create an issue and the agents do the rest</h3>
+          <p>
+            They refine it, plan it, build it, check it and release it. You are only asked to step
+            in for risky work or when something is blocked.
+          </p>
+          <div className="ct-action-row">
+            <button type="button" className="ct-btn is-primary" onClick={onNewIssue}>
+              Create your first issue
+            </button>
+            <button type="button" className="ct-btn" onClick={onLoadSample}>
+              Load sample data
+            </button>
+          </div>
+        </div>
+      )}
 
       <div className="ct-board-grid">
         {STAGES.map((stage) => {
@@ -77,6 +103,21 @@ export function FlowBoard({ tickets, onSelectTicket, selectedTicketId }) {
           )
         })}
       </div>
+
+      {doneTickets.length > 0 && (
+        <div className="ct-done">
+          <h3>Done ({doneTickets.length})</h3>
+          <ul>
+            {doneTickets.map((ticket) => (
+              <li key={ticket.id}>
+                <button type="button" onClick={() => onSelectTicket(ticket)}>
+                  <strong>✓ {ticket.id}</strong> {ticket.title}
+                </button>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
     </section>
   )
 }

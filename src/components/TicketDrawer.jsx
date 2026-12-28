@@ -1,8 +1,25 @@
-import { formatTokens } from '../lib/controlTower.js'
+import { useLayoutEffect, useRef } from 'react'
+import { formatTokens, getAgentProgress, getAvailableActions } from '../lib/controlTower.js'
 import { evaluateAgentRun } from '../lib/policyEvaluator.js'
 
-export function TicketDrawer({ ticket, autonomyEnabled, onClose, onControlAction }) {
+export function TicketDrawer({ ticket, events, autonomyEnabled, onClose, onControlAction }) {
+  const dialogRef = useRef(null)
+  const isOpen = Boolean(ticket)
+
+  // A native modal dialog traps focus, closes on Escape and restores focus on close.
+  // Layout effect: close() must run while the dialog is still in the DOM to restore focus.
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current
+    if (!isOpen || !dialog) return undefined
+    dialog.showModal()
+    return () => dialog.close()
+  }, [isOpen])
+
   if (!ticket) return null
+
+  const available = getAvailableActions(ticket)
+  const lastAction = events.find((evt) => evt.kind === 'control')
+  const act = (action) => onControlAction(ticket.id, action)
 
   const policyDecision = evaluateAgentRun({
     globalAutonomyEnabled: autonomyEnabled && !ticket.paused,
@@ -16,14 +33,19 @@ export function TicketDrawer({ ticket, autonomyEnabled, onClose, onControlAction
   })
 
   return (
-    <div className="ct-drawer-backdrop" onClick={onClose}>
-      <aside
-        className="ct-drawer"
-        role="dialog"
-        aria-modal="true"
-        aria-labelledby="drawer-title"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <dialog
+      ref={dialogRef}
+      className="ct-drawer"
+      aria-labelledby="drawer-title"
+      onCancel={(event) => {
+        event.preventDefault()
+        onClose()
+      }}
+      onClick={(event) => {
+        if (event.target === event.currentTarget) onClose()
+      }}
+    >
+      <div className="ct-drawer-inner">
         <div className="ct-drawer-head">
           <div>
             <div className="ct-drawer-kicker">
@@ -72,9 +94,81 @@ export function TicketDrawer({ ticket, autonomyEnabled, onClose, onControlAction
           </div>
 
           <section className="ct-drawer-section">
+            <h3>Audited Control Actions</h3>
+            <div className="ct-action-row">
+              {available.approve && (
+                <button type="button" className="ct-btn is-primary" onClick={() => act('approve')}>
+                  Approve ({ticket.tier})
+                </button>
+              )}
+              <button
+                type="button"
+                className="ct-btn"
+                disabled={!available.retry}
+                onClick={() => act('retry')}
+              >
+                Retry
+              </button>
+              <button
+                type="button"
+                className="ct-btn"
+                disabled={!available.pause && !available.resume}
+                onClick={() => act(available.resume ? 'resume' : 'pause')}
+              >
+                {available.resume ? 'Resume' : 'Pause'}
+              </button>
+              <button
+                type="button"
+                className="ct-btn"
+                disabled={!available.advance}
+                onClick={() => act('advance')}
+              >
+                Advance stage
+              </button>
+              {available.rollback && (
+                <button type="button" className="ct-btn is-danger" onClick={() => act('rollback')}>
+                  Fail canary analysis
+                </button>
+              )}
+              <button
+                type="button"
+                className="ct-btn is-danger"
+                disabled={!available.stop}
+                onClick={() => act('stop')}
+              >
+                Stop
+              </button>
+            </div>
+            <p className="ct-action-result" role="status">
+              {lastAction ? `${lastAction.time} · ${lastAction.detail}` : ''}
+            </p>
+            <p className="ct-drawer-hint">
+              Every action is recorded in the Audit log tab with actor, ticket ID, and timestamp.
+            </p>
+          </section>
+
+          <section className="ct-drawer-section">
+            <h3>Agents on this ticket</h3>
+            <ol className="ct-journey">
+              {getAgentProgress(ticket).map((row) => (
+                <li key={row.agent} className={`is-${row.status}`}>
+                  <span className="ct-journey-mark" aria-hidden="true" />
+                  <span>
+                    <strong>{row.agent}</strong>
+                    <span className="ct-journey-job">{row.job}</span>
+                  </span>
+                  <span className="ct-journey-status">{row.status}</span>
+                </li>
+              ))}
+            </ol>
+          </section>
+
+          <section className="ct-drawer-section">
             <h3>OPA Policy Check</h3>
             <p className={`ct-policy-banner ${policyDecision.allowed ? 'is-allow' : 'is-deny'}`}>
-              {policyDecision.allowed
+              {ticket.stage === 'done'
+                ? 'Released to production; no further runs.'
+                : policyDecision.allowed
                 ? 'Autonomous execution ALLOWED under current policy.'
                 : `Autonomous execution HELD: ${policyDecision.reasons.join(', ')}.`}
             </p>
@@ -82,6 +176,9 @@ export function TicketDrawer({ ticket, autonomyEnabled, onClose, onControlAction
 
           <section className="ct-drawer-section">
             <h3>Acceptance Criteria</h3>
+            {ticket.acceptanceCriteria.length === 0 && (
+              <p className="ct-empty-note">The Refiner has not written them yet.</p>
+            )}
             <ul className="ct-check-list">
               {ticket.acceptanceCriteria.map((item) => (
                 <li key={item}>{item}</li>
@@ -102,52 +199,17 @@ export function TicketDrawer({ ticket, autonomyEnabled, onClose, onControlAction
           </section>
 
           <section className="ct-drawer-section">
-            <h3>Audited Control Actions</h3>
-            <div className="ct-action-row">
-              {ticket.stage === 'approval' && (
-                <button
-                  type="button"
-                  className="ct-btn is-primary"
-                  onClick={() => onControlAction(ticket.id, 'approve')}
-                >
-                  Approve ({ticket.tier})
-                </button>
-              )}
-              <button
-                type="button"
-                className="ct-btn"
-                onClick={() => onControlAction(ticket.id, 'retry')}
-              >
-                Retry
-              </button>
-              <button
-                type="button"
-                className="ct-btn"
-                onClick={() => onControlAction(ticket.id, ticket.paused ? 'resume' : 'pause')}
-              >
-                {ticket.paused ? 'Resume' : 'Pause'}
-              </button>
-              <button
-                type="button"
-                className="ct-btn"
-                onClick={() => onControlAction(ticket.id, 'advance')}
-              >
-                Advance stage
-              </button>
-              <button
-                type="button"
-                className="ct-btn is-danger"
-                onClick={() => onControlAction(ticket.id, 'stop')}
-              >
-                Stop
-              </button>
-            </div>
-            <p className="ct-drawer-hint">
-              Every action is recorded in the Audit log tab with actor, ticket ID, and timestamp.
-            </p>
+            <h3>Work log</h3>
+            <ul className="ct-work-log">
+              {events.map((evt) => (
+                <li key={evt.id}>
+                  <strong>{evt.actor}</strong> {evt.detail}
+                </li>
+              ))}
+            </ul>
           </section>
         </div>
-      </aside>
-    </div>
+      </div>
+    </dialog>
   )
 }

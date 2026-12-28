@@ -1,4 +1,7 @@
-import { formatCurrency, formatTokens } from '../lib/controlTower.js'
+import { formatTokens } from '../lib/controlTower.js'
+
+const formatCost = (cost) =>
+  cost > 0 && cost < 10 ? `$${cost.toFixed(2)}` : `$${Math.round(cost).toLocaleString('en-US')}`
 
 export function SpendTable({ rows, timeRange }) {
   const totalTokens = rows.reduce((sum, row) => sum + row.tokens, 0)
@@ -24,7 +27,7 @@ export function SpendTable({ rows, timeRange }) {
             <tr key={row.agent}>
               <td>{row.agent}</td>
               <td className="num">{formatTokens(row.tokens)}</td>
-              <td className="num">{formatCurrency(row.cost)}</td>
+              <td className="num">{formatCost(row.cost)}</td>
             </tr>
           ))}
         </tbody>
@@ -32,7 +35,7 @@ export function SpendTable({ rows, timeRange }) {
           <tr>
             <th scope="row">Total</th>
             <td className="num">{formatTokens(totalTokens)}</td>
-            <td className="num">{formatCurrency(totalCost)}</td>
+            <td className="num">{formatCost(totalCost)}</td>
           </tr>
         </tfoot>
       </table>

@@ -116,6 +116,27 @@
   color: #bbf7d0;
 }
 
+.ct-reset-btn {
+  border-radius: 6px;
+  padding: 5px 11px;
+  font-size: 12px;
+  cursor: pointer;
+  border: 1px solid #2b3f5c;
+  background: transparent;
+  color: #cbd5e1;
+}
+
+.ct-new-btn {
+  border-radius: 6px;
+  padding: 6px 12px;
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  border: 1px solid var(--blue);
+  background: var(--blue);
+  color: #ffffff;
+}
+
 /* Top Tabs */
 .ct-tab-bar {
   background: var(--bg-surface);
@@ -160,6 +181,18 @@
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.ct-view {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ct-scope-note {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-muted);
 }
 
 /* KPI Strip */
@@ -233,7 +266,7 @@
 /* Middle Grid */
 .ct-middle-grid {
   display: grid;
-  grid-template-columns: minmax(0, 2.35fr) minmax(240px, 1fr) minmax(220px, 0.9fr);
+  grid-template-columns: minmax(0, 2.6fr) minmax(240px, 1fr) minmax(200px, 0.75fr);
   gap: 12px;
   align-items: stretch;
 }
@@ -241,8 +274,8 @@
 /* Flow Board */
 .ct-board-grid {
   display: grid;
-  grid-template-columns: repeat(7, minmax(105px, 1fr));
-  gap: 8px;
+  grid-template-columns: repeat(7, minmax(94px, 1fr));
+  gap: 6px;
   overflow-x: auto;
   padding-bottom: 4px;
 }
@@ -251,7 +284,7 @@
   background: var(--bg-subtle);
   border: 1px solid var(--border);
   border-radius: 8px;
-  padding: 8px;
+  padding: 6px;
   display: flex;
   flex-direction: column;
   gap: 6px;
@@ -295,7 +328,7 @@
 
 .ct-col-empty {
   font-size: 11px;
-  color: var(--text-dim);
+  color: var(--text-muted);
   padding: 6px 2px;
 }
 
@@ -305,7 +338,7 @@
   background: var(--bg-surface);
   border: 1px solid #cbd5e1;
   border-radius: 6px;
-  padding: 7px 8px;
+  padding: 7px 6px;
   cursor: pointer;
   display: flex;
   flex-direction: column;
@@ -336,6 +369,7 @@
 }
 
 .ct-ticket-id {
+  white-space: nowrap;
   font-family: var(--mono);
   font-size: 11px;
   font-weight: 700;
@@ -345,7 +379,7 @@
 .ct-tier-badge {
   font-size: 10px;
   font-weight: 700;
-  padding: 1px 5px;
+  padding: 1px 4px;
   border-radius: 4px;
 }
 
@@ -396,6 +430,189 @@
   background: #dc2626;
 }
 
+.tier-tbd {
+  background: #e2e8f0;
+  color: #334155;
+}
+
+.ct-start {
+  border: 1px dashed #94a3b8;
+  border-radius: 8px;
+  padding: 18px;
+  margin-bottom: 12px;
+}
+
+.ct-start h3 {
+  margin: 0 0 4px;
+  font-size: 15px;
+}
+
+.ct-start p {
+  margin: 0 0 12px;
+  max-width: 60ch;
+  color: var(--text-muted);
+}
+
+.ct-done {
+  margin-top: 12px;
+}
+
+.ct-done h3 {
+  margin: 0 0 6px;
+  font-size: 12px;
+}
+
+.ct-done ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.ct-done button {
+  border: 1px solid #86efac;
+  border-radius: 6px;
+  background: #f0fdf4;
+  color: #166534;
+  padding: 5px 8px;
+  font-size: 12px;
+  text-align: left;
+  cursor: pointer;
+}
+
+/* New issue */
+.ct-issue-dialog {
+  width: min(520px, calc(100vw - 24px));
+  border: 0;
+  border-radius: 12px;
+  padding: 20px;
+  color: inherit;
+}
+
+.ct-issue-dialog::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.ct-issue-dialog form {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.ct-issue-dialog h2 {
+  margin: 0;
+  font-size: 18px;
+}
+
+.ct-issue-dialog label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.ct-issue-dialog input,
+.ct-issue-dialog textarea,
+.ct-issue-dialog select {
+  width: 100%;
+  font: inherit;
+  font-weight: 400;
+  padding: 8px 10px;
+  border: 1px solid #94a3b8;
+  border-radius: 6px;
+  background: var(--bg-surface);
+  color: inherit;
+}
+
+.ct-issue-dialog input:focus-visible {
+  outline: 2px solid var(--blue);
+  outline-offset: 2px;
+}
+
+.ct-form-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+}
+
+.ct-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Agent progress */
+.ct-journey,
+.ct-work-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+}
+
+.ct-journey li {
+  display: grid;
+  grid-template-columns: 12px 1fr auto;
+  gap: 10px;
+  align-items: center;
+  padding: 6px 8px;
+  border-radius: 6px;
+}
+
+.ct-journey-mark {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  border: 2px solid #94a3b8;
+}
+
+.ct-journey-job {
+  display: block;
+  color: var(--text-muted);
+}
+
+.ct-journey-status {
+  color: var(--text-muted);
+}
+
+.ct-journey .is-done .ct-journey-mark {
+  background: var(--green);
+  border-color: var(--green);
+}
+
+.ct-journey .is-working {
+  background: var(--blue-soft);
+}
+
+.ct-journey .is-working .ct-journey-mark {
+  background: var(--blue);
+  border-color: var(--blue);
+}
+
+.ct-journey .is-working .ct-journey-status {
+  color: #1d4ed8;
+  font-weight: 700;
+}
+
+.ct-journey .is-stopped {
+  background: var(--red-soft);
+}
+
+.ct-journey .is-stopped .ct-journey-mark {
+  background: var(--red);
+  border-color: var(--red);
+}
+
+.ct-work-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
 /* Activity & Audit */
 .ct-mini-tabs {
   display: inline-flex;
@@ -429,6 +646,8 @@
   display: flex;
   flex-direction: column;
   gap: 8px;
+  max-height: 520px;
+  overflow-y: auto;
 }
 
 .ct-activity-item {
@@ -702,23 +921,26 @@
 }
 
 /* Ticket Drawer */
-.ct-drawer-backdrop {
-  position: fixed;
-  inset: 0;
-  background: rgba(15, 23, 42, 0.45);
-  display: flex;
-  justify-content: flex-end;
-  z-index: 50;
-}
-
 .ct-drawer {
   width: min(460px, 100vw);
-  height: 100%;
+  max-width: none;
+  height: 100dvh;
+  max-height: none;
+  margin: 0 0 0 auto;
+  padding: 0;
+  border: 0;
   background: var(--bg-surface);
+  color: inherit;
   box-shadow: -8px 0 24px rgba(15, 23, 42, 0.18);
-  display: flex;
-  flex-direction: column;
   overflow-y: auto;
+}
+
+.ct-drawer::backdrop {
+  background: rgba(15, 23, 42, 0.45);
+}
+
+.ct-drawer-inner {
+  min-height: 100%;
 }
 
 .ct-drawer-head {
@@ -876,6 +1098,18 @@
   font-size: 12px;
   font-weight: 600;
   cursor: pointer;
+}
+
+.ct-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.ct-action-result {
+  margin: 10px 0 0;
+  min-height: 17px;
+  font-size: 12px;
+  font-weight: 500;
 }
 
 .ct-btn.is-primary {
@@ -1195,6 +1429,23 @@
   text-align: right;
 }
 
+.ct-agent-icon {
+  width: 20px;
+  height: 20px;
+  margin-bottom: 6px;
+  fill: none;
+  stroke: var(--blue);
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ct-agent-foot {
+  margin: 12px 0 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
 /* Security Grid + Input Guard Demo */
 .ct-sec-grid {
   display: grid;
@@ -1227,6 +1478,32 @@
   display: flex;
   flex-direction: column;
   gap: 5px;
+}
+
+.ct-why-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.ct-why-card {
+  background: #1b2d47;
+  border: 1px solid var(--border-dark);
+  border-radius: 8px;
+  padding: 14px;
+}
+
+.ct-why-card h3 {
+  margin: 0 0 4px;
+  font-size: 13px;
+  color: #fff;
+}
+
+.ct-why-card p {
+  margin: 0;
+  font-size: 12px;
+  color: #cbd5e1;
 }
 
 .ct-guard-demo {
@@ -1333,7 +1610,8 @@
   .ct-analytics-grid,
   .ct-sec-grid,
   .ct-five-grid,
-  .ct-agent-grid {
+  .ct-agent-grid,
+  .ct-why-grid {
     grid-template-columns: 1fr;
   }
   .ct-arch-row {

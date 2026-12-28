@@ -1,29 +1,34 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useReducer, useState } from 'react'
 import { ActivityPanel } from './components/ActivityPanel.jsx'
 import { AnalyticsRow } from './components/AnalyticsRow.jsx'
 import { ArchitectureAgentsView } from './components/ArchitectureAgentsView.jsx'
 import { FlowBoard } from './components/FlowBoard.jsx'
 import { Header } from './components/Header.jsx'
 import { KpiStrip } from './components/KpiStrip.jsx'
+import { NewIssueDialog } from './components/NewIssueDialog.jsx'
 import { PipelineView } from './components/PipelineView.jsx'
 import { SpendTable } from './components/SpendTable.jsx'
 import { TicketDrawer } from './components/TicketDrawer.jsx'
 import {
   CI_LOOPS_HISTOGRAM,
   DONE_PER_WEEK,
-  FIRST_PASS_BY_GATE,
+  FIRST_PASS_BY_RANGE,
+  GATE_ALERTS,
   INITIAL_ACTIVITY,
-  INITIAL_ALERTS,
   INITIAL_TICKETS,
   KPI_PRESETS,
-  SPEND_BY_AGENT,
+  SPEND_BY_RANGE,
 } from './data/mockData.js'
+import { computeAlerts, computeInFlightSummary, filterTickets } from './lib/controlTower.js'
+import { computeLiveMetrics } from './lib/liveMetrics.js'
+import { handleTabListKeys } from './lib/tabKeys.js'
 import {
-  applyTicketControlAction,
-  computeInFlightSummary,
-  createAuditEntry,
-  filterTickets,
-} from './lib/controlTower.js'
+  createInitialState,
+  loadState,
+  nextIssueId,
+  saveState,
+  towerReducer,
+} from './lib/towerState.js'
 import './App.css'
 
 const TABS = [
@@ -32,82 +37,106 @@ const TABS = [
   { id: 'agents-security', label: 'Agents & Security' },
 ]
 
+const EMPTY_STATE = createInitialState()
+const SAMPLE_STATE = createInitialState({
+  tickets: INITIAL_TICKETS,
+  events: INITIAL_ACTIVITY,
+  sample: true,
+})
+
+// Reading window.localStorage itself throws when the browser blocks site data.
+function getStorage() {
+  try {
+    return window.localStorage
+  } catch {
+    return null
+  }
+}
+
 function App() {
   const [activeTab, setActiveTab] = useState('control-tower')
   const [project, setProject] = useState('All')
   const [team, setTeam] = useState('All')
   const [timeRange, setTimeRange] = useState('Last 30 days')
-  const [autonomyEnabled, setAutonomyEnabled] = useState(true)
-  const [tickets, setTickets] = useState(INITIAL_TICKETS)
-  const [events, setEvents] = useState(INITIAL_ACTIVITY)
   const [selectedTicketId, setSelectedTicketId] = useState(null)
+  const [isCreating, setIsCreating] = useState(false)
+  const [now, setNow] = useState(() => Date.now())
+  const [state, dispatch] = useReducer(towerReducer, EMPTY_STATE, (initial) =>
+    loadState(getStorage(), initial),
+  )
+  const { tickets, events, autonomyEnabled, sample } = state
+
+  useEffect(() => saveState(getStorage(), state), [state])
+
+  useEffect(() => {
+    if (!autonomyEnabled) return undefined
+    const tick = () => {
+      const at = Date.now()
+      setNow(at)
+      dispatch({ type: 'tick', at })
+    }
+    // The sample board is busy, so it moves more slowly than your own issues.
+    const timer = setInterval(tick, sample ? 4000 : 2000)
+    return () => clearInterval(timer)
+  }, [autonomyEnabled, sample])
 
   const filteredTickets = useMemo(
     () => filterTickets(tickets, { project, team }),
     [tickets, project, team],
   )
-  const summary = useMemo(() => computeInFlightSummary(filteredTickets), [filteredTickets])
-  const selectedTicket = useMemo(
-    () => tickets.find((t) => t.id === selectedTicketId) || null,
-    [tickets, selectedTicketId],
-  )
-  const preset = KPI_PRESETS[timeRange] || KPI_PRESETS['Last 30 days']
+  const boardTickets = filteredTickets.filter((t) => t.stage !== 'done')
+  const doneTickets = filteredTickets.filter((t) => t.stage === 'done')
+  const isFiltered = project !== 'All' || team !== 'All'
+  const visibleIds = new Set(filteredTickets.map((t) => t.id))
+  const visibleEvents = events.filter((evt) => !evt.ticketId || visibleIds.has(evt.ticketId))
+  const alerts = [...computeAlerts(filteredTickets), ...(sample ? GATE_ALERTS : [])]
 
-  useEffect(() => {
-    const onKeyDown = (event) => {
-      if (event.key === 'Escape') setSelectedTicketId(null)
+  const selectedTicket = tickets.find((t) => t.id === selectedTicketId) || null
+  const ticketEvents = events.filter((evt) => evt.ticketId === selectedTicketId)
+
+  const metrics = useMemo(() => {
+    if (!sample) return computeLiveMetrics(filteredTickets, timeRange, now)
+    // Sample figures, plus whatever has been finished on the board this week.
+    const done = tickets.filter((t) => t.stage === 'done')
+    const assisted = done.filter((t) => t.assisted).length
+    const current = DONE_PER_WEEK.at(-1)
+    return {
+      preset: KPI_PRESETS[timeRange],
+      spend: SPEND_BY_RANGE[timeRange],
+      gateRates: FIRST_PASS_BY_RANGE[timeRange],
+      ciLoops: CI_LOOPS_HISTOGRAM,
+      loopsMeta: 'n = 120 · median 2 · p90 5',
+      weekly: [
+        ...DONE_PER_WEEK.slice(0, -1),
+        {
+          ...current,
+          autonomous: current.autonomous + done.length - assisted,
+          assisted: current.assisted + assisted,
+        },
+      ],
     }
-    window.addEventListener('keydown', onKeyDown)
-    return () => window.removeEventListener('keydown', onKeyDown)
-  }, [])
+  }, [sample, tickets, filteredTickets, timeRange, now])
 
-  const handleToggleAutonomy = () => {
-    const next = !autonomyEnabled
-    setAutonomyEnabled(next)
-    setEvents((prev) => [
-      createAuditEntry({
-        actor: 'Operator',
-        ticketId: null,
-        action: next ? 'resume_all' : 'pause_all',
-        detail: next
-          ? 'Global kill switch released; autonomous runs resumed'
-          : 'Global kill switch engaged; all autonomous runs paused',
-        kind: 'control',
-      }),
-      ...prev,
-    ])
+  const replaceBoard = (initial) => {
+    setSelectedTicketId(null)
+    dispatch({ type: 'reset', initial })
   }
 
-  const handleTicketControlAction = (ticketId, action) => {
-    const target = tickets.find((t) => t.id === ticketId)
-    if (!target) return
-
-    const result = applyTicketControlAction(target, action)
-    if (result.changed) {
-      setTickets((prev) => prev.map((t) => (t.id === ticketId ? result.ticket : t)))
-    }
-    setEvents((prev) => [
-      createAuditEntry({
-        actor: 'Operator',
-        ticketId,
-        action,
-        detail: result.summary,
-        kind: 'control',
-      }),
-      ...prev,
-    ])
+  const handleClear = () => {
+    const message = 'Clear the board? This removes every ticket and the audit log.'
+    if (tickets.length === 0 || window.confirm(message)) replaceBoard(EMPTY_STATE)
   }
 
-  const alerts = useMemo(() => {
-    return INITIAL_ALERTS.filter((al) => {
-      if (!al.ticketId) return true
-      const t = tickets.find((item) => item.id === al.ticketId)
-      if (!t) return false
-      if (al.id === 'al-1') return t.stage === 'blocked'
-      if (al.id === 'al-2') return t.stage === 'approval'
-      return true
-    })
-  }, [tickets])
+  const handleCreate = (issue) => {
+    const at = Date.now()
+    setNow(at)
+    setIsCreating(false)
+    setProject('All')
+    setTeam('All')
+    setActiveTab('control-tower')
+    setSelectedTicketId(nextIssueId(state))
+    dispatch({ type: 'create', ...issue, at })
+  }
 
   return (
     <div className="ct-shell">
@@ -119,11 +148,18 @@ function App() {
         onProjectChange={setProject}
         onTeamChange={setTeam}
         onTimeRangeChange={setTimeRange}
-        onToggleAutonomy={handleToggleAutonomy}
+        onToggleAutonomy={() => dispatch({ type: 'toggle-autonomy', at: Date.now() })}
+        onNewIssue={() => setIsCreating(true)}
+        onClear={handleClear}
       />
 
       <nav className="ct-tab-bar" aria-label="Control tower views">
-        <div className="ct-tab-list" role="tablist" aria-label="Control tower views">
+        <div
+          className="ct-tab-list"
+          role="tablist"
+          aria-label="Control tower views"
+          onKeyDown={handleTabListKeys}
+        >
           {TABS.map((tab) => (
             <button
               key={tab.id}
@@ -131,6 +167,8 @@ function App() {
               role="tab"
               id={`tab-${tab.id}`}
               aria-selected={activeTab === tab.id}
+              aria-controls="view-panel"
+              tabIndex={activeTab === tab.id ? 0 : -1}
               className={`ct-tab-btn ${activeTab === tab.id ? 'is-active' : ''}`}
               onClick={() => setActiveTab(tab.id)}
             >
@@ -141,27 +179,48 @@ function App() {
       </nav>
 
       <main className="ct-main">
+        <div
+          id="view-panel"
+          className="ct-view"
+          role="tabpanel"
+          aria-labelledby={`tab-${activeTab}`}
+        >
         {activeTab === 'control-tower' && (
           <>
-            <KpiStrip summary={summary} preset={preset} />
+            <KpiStrip
+              summary={computeInFlightSummary(filteredTickets)}
+              preset={metrics.preset}
+            />
+            {sample && isFiltered && (
+              <p className="ct-scope-note">
+                Filters apply to tickets, activity and alerts. Delivery metrics, spend and charts
+                cover all projects.
+              </p>
+            )}
 
             <div className="ct-middle-grid">
               <FlowBoard
-                tickets={filteredTickets}
+                tickets={boardTickets}
+                doneTickets={doneTickets}
+                isEmpty={tickets.length === 0}
+                onNewIssue={() => setIsCreating(true)}
+                onLoadSample={() => replaceBoard(SAMPLE_STATE)}
                 selectedTicketId={selectedTicketId}
                 onSelectTicket={(ticket) => setSelectedTicketId(ticket.id)}
               />
               <ActivityPanel
-                events={events}
+                events={visibleEvents}
                 onOpenTicket={(id) => setSelectedTicketId(id)}
               />
-              <SpendTable rows={SPEND_BY_AGENT} timeRange={timeRange} />
+              <SpendTable rows={metrics.spend} timeRange={timeRange} />
             </div>
 
             <AnalyticsRow
-              weekly={DONE_PER_WEEK}
-              gateRates={FIRST_PASS_BY_GATE}
-              ciLoops={CI_LOOPS_HISTOGRAM}
+              weekly={metrics.weekly}
+              gateRates={metrics.gateRates}
+              timeRange={timeRange}
+              ciLoops={metrics.ciLoops}
+              loopsMeta={metrics.loopsMeta}
               alerts={alerts}
               onOpenTicket={(id) => setSelectedTicketId(id)}
             />
@@ -170,13 +229,22 @@ function App() {
 
         {activeTab === 'pipeline-gates' && <PipelineView />}
         {activeTab === 'agents-security' && <ArchitectureAgentsView />}
+        </div>
       </main>
 
+      {isCreating && (
+        <NewIssueDialog onCreate={handleCreate} onClose={() => setIsCreating(false)} />
+      )}
+
       <TicketDrawer
+        key={selectedTicketId}
         ticket={selectedTicket}
+        events={ticketEvents}
         autonomyEnabled={autonomyEnabled}
         onClose={() => setSelectedTicketId(null)}
-        onControlAction={handleTicketControlAction}
+        onControlAction={(ticketId, action) =>
+          dispatch({ type: 'control', ticketId, action, at: Date.now() })
+        }
       />
     </div>
   )

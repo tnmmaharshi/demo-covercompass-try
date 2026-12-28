@@ -1,3 +1,5 @@
+# Runs at 5%, 25% and 50%. Any failed metric aborts the rollout and Argo returns to stable.
+# Missing data counts as a failure, so a canary is never promoted blind.
 apiVersion: argoproj.io/v1alpha1
 kind: AnalysisTemplate
 metadata:
@@ -5,26 +7,70 @@ metadata:
   namespace: production
 spec:
   args:
-    - name: service-name
-      value: my-demo-canary
+    - name: canary-hash
   metrics:
+    # Sends steady traffic to the canary pods only, and checks the page is really served.
+    - name: page-served-to-users
+      failureLimit: 0
+      provider:
+        job:
+          spec:
+            backoffLimit: 0
+            template:
+              spec:
+                restartPolicy: Never
+                automountServiceAccountToken: false
+                securityContext:
+                  runAsNonRoot: true
+                  runAsUser: 12345
+                  seccompProfile:
+                    type: RuntimeDefault
+                containers:
+                  - name: k6
+                    image: grafana/k6:2.4.0@sha256:d41bb79cd8de5a7ad619b53570e3712633e8bff0937010a5c6c57a4747e7a276
+                    args: ["run", "--duration", "3m30s", "/scripts/smoke.js"]
+                    env:
+                      - name: PREVIEW_URL
+                        value: http://my-demo-canary.production.svc.cluster.local
+                    securityContext:
+                      allowPrivilegeEscalation: false
+                      readOnlyRootFilesystem: true
+                      capabilities:
+                        drop: ["ALL"]
+                    resources:
+                      requests:
+                        cpu: 50m
+                        memory: 128Mi
+                      limits:
+                        cpu: 500m
+                        memory: 256Mi
+                    volumeMounts:
+                      - name: script
+                        mountPath: /scripts
+                volumes:
+                  - name: script
+                    configMap:
+                      name: my-demo-smoke
+
     - name: error-rate-under-1pct
+      initialDelay: 1m
       interval: 1m
       count: 3
-      successCondition: result[0] < 0.01
+      successCondition: len(result) > 0 && result[0] < 0.01
       failureLimit: 1
       provider:
         prometheus:
           address: http://prometheus.monitoring.svc.cluster.local:9090
           query: |
-            sum(rate(http_requests_total{service="{{args.service-name}}",status=~"5.."}[2m]))
+            (sum(rate(web_http_response_count_total{pod=~"my-demo-control-tower-{{args.canary-hash}}-.*",status=~"5.."}[2m])) or vector(0))
             /
-            clamp_min(sum(rate(http_requests_total{service="{{args.service-name}}"}[2m])), 1)
+            sum(rate(web_http_response_count_total{pod=~"my-demo-control-tower-{{args.canary-hash}}-.*"}[2m]))
 
     - name: p95-latency-within-slo
+      initialDelay: 1m
       interval: 1m
       count: 3
-      successCondition: result[0] <= 0.5
+      successCondition: len(result) > 0 && result[0] <= 0.5
       failureLimit: 1
       provider:
         prometheus:
@@ -32,18 +78,19 @@ spec:
           query: |
             histogram_quantile(
               0.95,
-              sum(rate(http_request_duration_seconds_bucket{service="{{args.service-name}}"}[2m])) by (le)
+              sum(rate(web_http_response_time_seconds_hist_bucket{pod=~"my-demo-control-tower-{{args.canary-hash}}-.*"}[2m])) by (le)
             )
 
     - name: cpu-saturation-under-80pct
+      initialDelay: 1m
       interval: 1m
       count: 3
-      successCondition: result[0] < 0.80
+      successCondition: len(result) > 0 && result[0] < 0.80
       failureLimit: 1
       provider:
         prometheus:
           address: http://prometheus.monitoring.svc.cluster.local:9090
           query: |
-            avg(rate(container_cpu_usage_seconds_total{namespace="production",pod=~"my-demo.*"}[2m]))
+            avg(rate(container_cpu_usage_seconds_total{namespace="production",container="web",pod=~"my-demo-control-tower-{{args.canary-hash}}-.*"}[2m]))
             /
-            avg(kube_pod_container_resource_limits{namespace="production",pod=~"my-demo.*",resource="cpu"})
+            avg(kube_pod_container_resource_limits{namespace="production",container="web",pod=~"my-demo-control-tower-{{args.canary-hash}}-.*",resource="cpu"})

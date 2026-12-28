@@ -1,7 +1,15 @@
-export function AnalyticsRow({ weekly, gateRates, ciLoops, alerts, onOpenTicket }) {
+export function AnalyticsRow({
+  weekly,
+  gateRates,
+  timeRange,
+  ciLoops,
+  loopsMeta,
+  alerts,
+  onOpenTicket,
+}) {
   const latest = weekly[weekly.length - 1]
-  const maxWeekly = Math.max(...weekly.map((w) => w.autonomous + w.assisted))
-  const maxLoop = Math.max(...ciLoops.map((b) => b.count))
+  const maxWeekly = Math.max(1, ...weekly.map((w) => w.autonomous + w.assisted))
+  const maxLoop = Math.max(1, ...ciLoops.map((b) => b.count))
 
   return (
     <section className="ct-analytics-grid" aria-label="Gate and agent analytics">
@@ -21,7 +29,7 @@ export function AnalyticsRow({ weekly, gateRates, ciLoops, alerts, onOpenTicket 
             {latest.autonomous + latest.assisted} done, {latest.autonomous} autonomous
           </strong>
         </div>
-        <div className="ct-bar-chart" role="img" aria-label="Stacked weekly throughput rising from 14 to 31 done tickets">
+        <div className="ct-bar-chart" role="img" aria-label={`Stacked weekly throughput from ${weekly[0].autonomous + weekly[0].assisted} to ${latest.autonomous + latest.assisted} done tickets`}>
           {weekly.map((item) => {
             const autoPct = (item.autonomous / maxWeekly) * 100
             const humanPct = (item.assisted / maxWeekly) * 100
@@ -45,16 +53,16 @@ export function AnalyticsRow({ weekly, gateRates, ciLoops, alerts, onOpenTicket 
       <article className="ct-panel">
         <div className="ct-panel-head">
           <h2>First-pass rate by gate</h2>
-          <span className="ct-panel-meta">30 days</span>
+          <span className="ct-panel-meta">{timeRange.replace('Last ', '')}</span>
         </div>
         <ul className="ct-rate-list">
           {gateRates.map((item) => (
             <li key={item.gate} className="ct-rate-row">
               <span className="ct-rate-name">{item.gate}</span>
               <span className="ct-rate-track" aria-hidden="true">
-                <span className="ct-rate-fill" style={{ width: `${item.rate}%` }} />
+                <span className="ct-rate-fill" style={{ width: `${item.rate ?? 0}%` }} />
               </span>
-              <span className="ct-rate-val">{item.rate}%</span>
+              <span className="ct-rate-val">{item.rate === null ? '–' : `${item.rate}%`}</span>
             </li>
           ))}
         </ul>
@@ -63,9 +71,9 @@ export function AnalyticsRow({ weekly, gateRates, ciLoops, alerts, onOpenTicket 
       <article className="ct-panel">
         <div className="ct-panel-head">
           <h2>CI loops per merged PR</h2>
-          <span className="ct-panel-meta">n = 120 · median 2 · p90 5</span>
+          <span className="ct-panel-meta">{loopsMeta}</span>
         </div>
-        <div className="ct-bar-chart" role="img" aria-label="Histogram of CI iterations before green, median 2, p90 5">
+        <div className="ct-bar-chart" role="img" aria-label={`Histogram of CI iterations before green, ${loopsMeta}`}>
           {ciLoops.map((item) => (
             <div
               key={item.bucket}
@@ -89,6 +97,7 @@ export function AnalyticsRow({ weekly, gateRates, ciLoops, alerts, onOpenTicket 
           <h2>Needs attention</h2>
           <span className="ct-panel-meta">{alerts.length} open</span>
         </div>
+        {alerts.length === 0 && <p className="ct-empty-note">Nothing needs you right now.</p>}
         <ul className="ct-alert-list">
           {alerts.map((alert) => {
             const inner = (

@@ -3,6 +3,8 @@ name: Stage 4 - Build Once, Scan, Sign, Attest & GitOps Bump
 on:
   push:
     branches: [main]
+    # Merging the digest pull request must not build another image.
+    paths-ignore: ['deploy/**']
 
 permissions:
   contents: read
@@ -19,7 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:
-      image_ref: ${{ steps.meta.outputs.image_ref }}
+      image_name: ${{ steps.meta.outputs.image_name }}
       image_digest: ${{ steps.build.outputs.digest }}
     steps:
       - name: Checkout repository
@@ -92,8 +94,36 @@ jobs:
           subject-digest: ${{ steps.build.outputs.digest }}
           push-to-registry: true
 
-      - name: Stage GitOps digest bump summary
+      - name: Record signed image
+        env:
+          SIGNED_IMAGE: ${{ steps.meta.outputs.image_name }}@${{ steps.build.outputs.digest }}
+        run: echo "Signed image \`$SIGNED_IMAGE\`" >> "$GITHUB_STEP_SUMMARY"
+
+  propose-gitops-bump:
+    name: Open GitOps Digest Pull Request
+    needs: build-sign-and-release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Point the rollout at the signed digest and open a pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+          IMAGE_NAME: ${{ needs.build-sign-and-release.outputs.image_name }}
+          IMAGE_DIGEST: ${{ needs.build-sign-and-release.outputs.image_digest }}
         run: |
-          echo "### Signed Image Ready for GitOps Release Agent" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Digest: \`${{ steps.meta.outputs.image_name }}@${{ steps.build.outputs.digest }}\`" >> "$GITHUB_STEP_SUMMARY"
-          echo "- Next step: Release agent updates \`deploy/k8s/rollout.yaml\` digest and opens/merges GitOps commit for Argo CD / Rollouts." >> "$GITHUB_STEP_SUMMARY"
+          node scripts/bump-image-digest.mjs "$IMAGE_NAME" "$IMAGE_DIGEST"
+          branch="agent/release/${GITHUB_SHA::12}"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c "$branch"
+          git commit -am "chore(release): deploy ${IMAGE_DIGEST::19}"
+          git push --force origin "$branch"
+          gh pr create --base main --head "$branch" \
+            --title "chore(release): deploy ${GITHUB_SHA::12}" \
+            --body "Points deploy/k8s/rollout.yaml at the signed image. Merging starts the canary."

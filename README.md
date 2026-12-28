@@ -15,15 +15,50 @@ A React + Vite **Agentic SDLC Control Tower** dashboard paired with the complete
 | **Layer 2 & 3 — Policy & Agents** | `policy/sdlc_governance.rego`, `policy/agent_boundaries.rego`, `agents/*.yaml` (all 10 specialized agents with least-privilege allowlists) |
 | **Layer 6 — Observability** | `observability/otel-collector-config.yaml` (OTLP → Prometheus + ClickHouse) |
 
+## Quick Start
+
+```bash
+npm install
+npm run dev     # then open http://localhost:5173
+```
+
+1. The board starts empty. Click **+ New issue**, write what you want done, and press **Create and start agents**.
+2. The ticket opens and shows all 10 agents working one after another. It is released in about a minute.
+3. Create an issue about a **database migration**. It is risky (T2), so it waits under **Needs attention** until you click **Approve (T2)**, once for the plan and once for the release.
+4. **Pause all** stops every agent. **Clear board** starts again. On an empty board, **Load sample data** shows a busy team.
+
 ## Local Commands
 
 ```bash
 npm run dev          # Start Control Tower dashboard locally
 npm run gate:local   # Run Stage 1: lint, unit tests, SHA-pin verify, agent spec verify, secret check, build
-npm run test         # Node 22 unit tests (controlTower, inputGuard, policyEvaluator)
+npm run test         # Node 22 unit tests (controlTower, towerState, inputGuard, policyEvaluator)
 ```
+
+## How the Dashboard Behaves
+
+The data is simulated; no real agents, Jira, Slack or cluster are connected.
+
+- **Live flow:** while autonomy is on, one ticket takes a step every 2 seconds (4 on the sample board), following the same rules as `policy/sdlc_governance.rego`. **Pause all** stops every step.
+- **Tier 2 tickets** wait for a person twice: once to approve the plan and once to approve the release.
+- **Gates cannot be skipped.** *Advance stage* is refused while a check is running or failed. A ticket that uses up its loop or token budget moves to Blocked until someone retries it.
+- **Failed checks loop back:** some tickets fail one check once. The Coder or Security fixer fixes it and the check runs again.
+- **Numbers are measured from your own issues.** Only the sample board uses made-up figures.
+- **Canary:** deploys go 5% → 25% → 50% → 100% → done. *Fail canary analysis* rolls the ticket back and opens a bug ticket.
+- **Audit log:** every operator action, including refused ones, is kept in this browser's local storage. *Clear board* clears it.
+
+## Deploying
+
+The cluster needs Argo CD, Argo Rollouts, Kyverno, and Prometheus with cAdvisor and kube-state-metrics. Prometheus must be at `prometheus.monitoring.svc.cluster.local:9090`, scrape pods with `prometheus.io/*` annotations, and keep the `pod` label.
+
+1. In GitHub, open Settings → Actions → General and allow GitHub Actions to create pull requests.
+2. Push to `main`. `release.yml` builds, scans and signs the image, then opens a pull request that sets the digest in `deploy/k8s/rollout.yaml`. GitHub does not start checks on pull requests opened by its own token; if checks are required, close and reopen it.
+3. Merge that pull request before applying the Argo CD application for the first time. Until then the digest is a placeholder.
+4. Run `kubectl apply -f deploy/k8s/argocd-application.yaml`. Each later merge starts a canary.
+
+The canary uses 20 small replicas because, without a traffic router, 5% means one pod in 20. Each step sends its own test traffic, and missing metrics count as a failure.
 
 ## Security Notes
 - Every external GitHub Action in `.github/workflows/*.yml` is pinned to a full **40-character commit SHA** (verified automatically by `npm run verify:actions`).
-- Repo & CODEOWNERS configured for `https://github.com/tnmmaharshi/demo-covercompass-try` (`@tnmmaharshi`). Replace `REPLACE_WITH_SIGNED_IMAGE_DIGEST` in `deploy/k8s/rollout.yaml` after the first `release.yml` run publishes a signed GHCR image.
-- For Stage 3 locally, install Playwright and axe-core first: `npm install -D @playwright/test @axe-core/playwright && npx playwright install chromium && npx playwright test`.
+- Repo & CODEOWNERS configured for `https://github.com/tnmmaharshi/demo-covercompass-try` (`@tnmmaharshi`).
+- For Stage 3 locally: `npx playwright install chromium`, then `npm run build && npx playwright test`.
