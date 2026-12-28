@@ -1,5 +1,5 @@
 # Stage 4: Build once, run as non-root with hardened static server.
-FROM node:22-alpine AS builder
+FROM node:22-alpine3.25 AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
@@ -10,8 +10,11 @@ COPY public ./public
 COPY src ./src
 RUN npm run build
 
-# Minimal unprivileged nginx image (listens on 8080 as UID 101)
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS runtime
+# Official unprivileged nginx image (migrated from archived nginxinc/nginx-unprivileged).
+# Upgrade Alpine packages during build so Trivy sees patched OS libraries, then drop back to UID 101.
+FROM nginx/nginx-unprivileged:stable-alpine3.24 AS runtime
+USER 0
+RUN apk upgrade --no-cache
 COPY nginx.conf /etc/nginx/conf.d/default.conf
 COPY --from=builder /app/dist /usr/share/nginx/html
 
