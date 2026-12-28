@@ -1,5 +1,5 @@
 # Stage 4: Build once, run as non-root with hardened static server.
-FROM node:22-alpine3.25 AS builder
+FROM node:26-alpine3.25 AS builder
 WORKDIR /app
 
 COPY package.json package-lock.json ./
