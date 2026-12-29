@@ -90,10 +90,21 @@
           </li>
         </ol>
       </section>
+
+      <section class="section greet-box">
+        <h2>Say hello</h2>
+        <form id="greet-form" novalidate>
+          <label for="visitor-name">What is your name?</label>
+          <input type="text" id="visitor-name" name="visitor-name" required>
+          <button class="button" type="submit">Say hello</button>
+        </form>
+        <p id="greeting"></p>
+      </section>
     </main>
 
     <footer class="site-footer">
       <p>This is a demo website. The shop, its prices and its contact details are not real.</p>
     </footer>
+    <script src="/name.js" defer></script>
   </body>
 </html>
