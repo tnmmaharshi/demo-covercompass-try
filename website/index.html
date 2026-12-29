@@ -90,10 +90,20 @@
           </li>
         </ol>
       </section>
+
+      <section class="section greet-box">
+        <form id="greet-form">
+          <label for="visitor-name">Your name</label>
+          <input type="text" id="visitor-name" name="visitor-name" required />
+          <button class="button" type="submit">Say hello</button>
+        </form>
+        <p id="greeting"></p>
+      </section>
     </main>
 
     <footer class="site-footer">
       <p>This is a demo website. The shop, its prices and its contact details are not real.</p>
     </footer>
+    <script src="/greet.js" defer></script>
   </body>
 </html>

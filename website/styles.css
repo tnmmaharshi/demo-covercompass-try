@@ -279,6 +279,40 @@ address {
   margin: 0;
 }
 
+/* Greet box */
+.greet-box {
+  border: 1px solid var(--line);
+  border-radius: 0.5rem;
+  padding: 1.5rem var(--gutter);
+  background: #fafbfc;
+  max-width: 34rem;
+  margin: 0 auto 3rem;
+}
+
+.greet-box form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  max-width: 24rem;
+}
+
+.greet-box label {
+  font-weight: 600;
+}
+
+.greet-box input {
+  width: 100%;
+  padding: 0.5rem;
+  font: inherit;
+  border: 1px solid var(--line);
+  border-radius: 0.25rem;
+}
+
+.greet-box .button {
+  align-self: start;
+  width: fit-content;
+}
+
 @media (max-width: 56rem) {
   .hero {
     align-items: flex-start;
