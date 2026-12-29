@@ -119,12 +119,21 @@ jobs:
           IMAGE_DIGEST: ${{ needs.build-sign-and-release.outputs.image_digest }}
         run: |
           node scripts/bump-image-digest.mjs "$IMAGE_NAME" "$IMAGE_DIGEST"
+          if git diff --quiet deploy/k8s/rollout.yaml; then
+            echo "deploy/k8s/rollout.yaml already points to ${IMAGE_DIGEST}"
+            exit 0
+          fi
           branch="agent/release/${GITHUB_SHA::12}"
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch -c "$branch"
           git commit -am "chore(release): deploy ${IMAGE_DIGEST::19}"
           git push --force origin "$branch"
-          gh pr create --base main --head "$branch" \
-            --title "chore(release): deploy ${GITHUB_SHA::12}" \
-            --body "Points deploy/k8s/rollout.yaml at the signed image. Merging starts the canary."
+          existing_pr="$(gh pr list --state open --head "$branch" --json number --jq '.[0].number')"
+          if [ -n "$existing_pr" ]; then
+            echo "PR #$existing_pr already open for $branch"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "chore(release): deploy ${GITHUB_SHA::12}" \
+              --body "Points deploy/k8s/rollout.yaml at the signed image. Merging starts the canary."
+          fi

@@ -61,8 +61,7 @@ jobs:
           retention-days: 7
 
   zap-and-k6-smoke:
-    name: OWASP ZAP & k6 Smoke (requires preview URL)
-    if: ${{ (inputs.preview_url || vars.PREVIEW_URL) != '' }}
+    name: OWASP ZAP & k6 Smoke
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -71,18 +70,43 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Resolve preview target (use URL or start local container)
+        id: target
+        env:
+          CONFIGURED_URL: ${{ inputs.preview_url || vars.PREVIEW_URL || '' }}
+        run: |
+          if [ -n "$CONFIGURED_URL" ]; then
+            echo "url=$CONFIGURED_URL" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          docker build -t control-tower-preview .
+          docker run -d --rm --name control-tower-preview -p 127.0.0.1:8080:8080 control-tower-preview
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:8080/healthz >/dev/null; then
+              echo "url=http://127.0.0.1:8080" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            sleep 1
+          done
+          echo "Local preview container did not become healthy" >&2
+          exit 1
+
       - name: Run OWASP ZAP baseline scan against preview
         env:
-          TARGET_URL: ${{ inputs.preview_url || vars.PREVIEW_URL }}
+          TARGET_URL: ${{ steps.target.outputs.url }}
         run: |
-          docker run --rm -t ghcr.io/zaproxy/zaproxy:stable \
+          docker run --rm --network host -t ghcr.io/zaproxy/zaproxy:stable \
             zap-baseline.py -t "$TARGET_URL" -I
 
       - name: Run k6 smoke test against preview
         env:
-          PREVIEW_URL: ${{ inputs.preview_url || vars.PREVIEW_URL }}
+          PREVIEW_URL: ${{ steps.target.outputs.url }}
         run: |
-          docker run --rm -i \
+          docker run --rm --network host -i \
             -e PREVIEW_URL="$PREVIEW_URL" \
             -v "$PWD/perf:/perf:ro" \
             grafana/k6:latest run /perf/smoke.js
+
+      - name: Stop local preview container
+        if: always()
+        run: docker rm -f control-tower-preview >/dev/null 2>&1 || true
