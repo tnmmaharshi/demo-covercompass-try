@@ -50,31 +50,29 @@ npm run dev     # then open http://localhost:5173
 
 ## The Real AI Coder on GitHub
 
-`.github/workflows/claude-coder.yml` runs Claude Code on real issues, using a free model from OpenRouter. It may change only `website/`. The dashboard is still a simulation and does not show this work.
+Write what you want in a GitHub issue, and a free OpenRouter model changes the website. The code is in `scripts/ai-coder/` and runs from `.github/workflows/ai-coder.yml`. The dashboard is still a simulation and does not show this work.
 
 **Set up once** (repository admin):
 
-1. Install the Claude GitHub App on this repository only: <https://github.com/apps/claude>.
-2. In Settings → Secrets and variables → Actions, add the secret `OPENROUTER_API_KEY`: a key from <https://openrouter.ai/settings/keys>. No payment is needed.
-3. In Settings → Rules → Rulesets, protect `main`: require a pull request and require the checks to pass.
+1. In Settings → Secrets and variables → Actions, add the secret `OPENROUTER_API_KEY`: a key from <https://openrouter.ai/settings/keys>. No payment is needed.
+2. In Settings → Rules → Rulesets, protect `main`: require a pull request and require the checks to pass.
 
 **Use it:**
 
-1. Issues → New issue → **AI task**. Describe the website change and submit.
-2. Claude replies on the issue and ticks off its steps as it goes.
-3. When it finishes, click **Create a PR** in its reply. **Files changed** shows the work, and the Netlify preview link shows the result.
-4. To ask for changes, comment on the pull request starting with `@claude`.
-5. Merge when you are happy. Claude cannot merge.
+1. Issues → New issue → **AI task**. Keep `/ai` as the first line and write the website change below it.
+2. The AI replies on the issue. When it is done, click **Create the pull request** in the reply.
+3. **Files changed** shows the work, and the Netlify preview link shows the result.
+4. To ask for changes, comment on the issue or pull request, starting with `/ai`.
+5. Merge when you are happy. The AI cannot merge.
 
-Only people with write access can start it. Each run stops after 40 turns or 30 minutes.
+**How it stays safe:** only people with write access can start it. The model has no tools; it receives the website files and returns new versions of them. Anything outside `website/` is refused, and lint and unit tests must pass before the branch is pushed.
 
 **Limits of the free setup:**
 
-- A free OpenRouter account allows 50 requests a day and 20 a minute, and failed requests count. That is about one task a day.
-- Free models are often busy. `scripts/pick-free-model.mjs` checks the key and uses the first free model that answers, which costs a few of the daily requests. To try another model first, set the repository variable `AI_MODEL`: <https://openrouter.ai/collections/free-models>.
-- If a run fails, open it in the Actions tab. The error under **Annotations** says what to fix.
-- OpenRouter only guarantees Claude Code with Anthropic's own models, so a free model may make more mistakes or stop early. Check its work before merging.
-- The issue text and the code it reads go to OpenRouter and the model's provider. Do not put secrets in issues.
+- A free OpenRouter account allows 50 requests a day and 20 a minute, and failed requests count. A task usually needs 1 to 3.
+- Free models are often busy, so it tries several. The list is in `scripts/ai-coder/openrouter.mjs`. To try another one first, set the repository variable `AI_MODEL`: <https://openrouter.ai/collections/free-models>.
+- Free models make mistakes. Check the preview before merging.
+- The issue text and the website files go to OpenRouter and the model's provider. Do not put secrets in issues.
 
 ## Local Commands
 

@@ -28,13 +28,4 @@ describe('deployment config', () => {
     const parsed = read('deploy/k8s/metrics-config.yaml').match(/format: "(.+)"/)[1]
     assert.equal(parsed, logged)
   })
-
-  it('sends the AI coder to a free OpenRouter model within the daily limit', () => {
-    const workflow = read('.github/workflows/claude-coder.yml')
-    assert.match(workflow, /ANTHROPIC_BASE_URL: https:\/\/openrouter\.ai\/api\n/)
-    assert.match(workflow, /run: node scripts\/pick-free-model\.mjs/)
-    assert.match(workflow, /--model \$\{\{ steps\.model\.outputs\.model \}\}/)
-    assert.doesNotMatch(workflow, /secrets\.(ANTHROPIC|CLAUDE)/)
-    assert.ok(Number(workflow.match(/--max-turns (\d+)/)[1]) < 50)
-  })
 })

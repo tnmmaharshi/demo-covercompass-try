@@ -1,0 +1,51 @@
+name: AI Coder
+
+# Runs when a trusted person starts a new issue, or a comment on an issue or pull request, with
+# "/ai". A free OpenRouter model changes website/ on its own branch; a person opens the pull request.
+on:
+  issues:
+    types: [opened]
+  issue_comment:
+    types: [created]
+
+permissions: {}
+
+concurrency:
+  group: ai-coder-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+jobs:
+  coder:
+    name: AI Coder
+    if: >-
+      (github.event_name == 'issues' &&
+        startsWith(github.event.issue.body, '/ai') &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.issue.author_association)) ||
+      (github.event_name == 'issue_comment' &&
+        startsWith(github.event.comment.body, '/ai') &&
+        contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: write # push the branch; rules on main still require a pull request
+      issues: write
+      pull-requests: write # comment on pull requests
+    steps:
+      - name: Checkout the default branch
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Install dependencies
+        run: npm ci --ignore-scripts
+
+      - name: Change the website
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Optional repository variable: the model to try first.
+          AI_MODEL: ${{ vars.AI_MODEL }}
+          GITHUB_TOKEN: ${{ github.token }}
+        run: node scripts/ai-coder/run.mjs

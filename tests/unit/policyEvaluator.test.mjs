@@ -88,7 +88,7 @@ describe('OPA governance policy mirror', () => {
     const app = list('src/lib/policyEvaluator.js', /PROTECTED_PREFIXES = \[([^\]]+)\]/)
     const opa = list('policy/agent_boundaries.rego', /protected_prefixes := \[([^\]]+)\]/)
     assert.deepEqual(app, opa)
-    for (const file of ['CLAUDE.md', 'agents/coder.yaml', '.github/workflows/claude-coder.yml']) {
+    for (const file of ['CLAUDE.md', 'agents/coder.yaml', '.github/workflows/ai-coder.yml']) {
       const result = evaluateAgentBoundary({ actorType: 'agent', agentId: 'coder', changedFiles: [file] })
       assert.equal(result.allowed, false, file)
     }

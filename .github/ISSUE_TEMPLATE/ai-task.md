@@ -3,11 +3,7 @@ name: AI task
 about: The AI changes the website on a new branch for you to review
 ---
 
-@claude please do this:
+/ai
 
-<!-- Say what to change on the website in one or two sentences. -->
+<!-- Keep /ai as the first line. Below, say what to change on the website in one or two sentences. -->
 
-
-**It is done when:**
-
--
