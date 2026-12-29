@@ -71,7 +71,8 @@ Only people with write access can start it. Each run stops after 40 turns or 30 
 **Limits of the free setup:**
 
 - A free OpenRouter account allows 50 requests a day and 20 a minute, and failed requests count. That is about one task a day.
-- The model is `z-ai/glm-5.3:free`. If it is withdrawn, set the repository variable `AI_MODEL` to another free model that supports tools: <https://openrouter.ai/collections/free-models>.
+- Free models are often busy. `scripts/pick-free-model.mjs` checks the key and uses the first free model that answers, which costs a few of the daily requests. To try another model first, set the repository variable `AI_MODEL`: <https://openrouter.ai/collections/free-models>.
+- If a run fails, open it in the Actions tab. The error under **Annotations** says what to fix.
 - OpenRouter only guarantees Claude Code with Anthropic's own models, so a free model may make more mistakes or stop early. Check its work before merging.
 - The issue text and the code it reads go to OpenRouter and the model's provider. Do not put secrets in issues.
 

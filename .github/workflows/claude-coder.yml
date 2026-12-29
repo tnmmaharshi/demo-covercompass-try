@@ -29,9 +29,6 @@ jobs:
         contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
     timeout-minutes: 30
-    env:
-      # Free OpenRouter model. To change it, set the repository variable AI_MODEL.
-      AI_MODEL: ${{ vars.AI_MODEL || 'z-ai/glm-5.3:free' }}
     # Read-only: branches and comments are written with the Claude GitHub App's short-lived token.
     permissions:
       contents: read
@@ -42,6 +39,9 @@ jobs:
     steps:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          # Never run a pull request's own scripts with the key. The action switches branch itself.
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Setup Node.js
         uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
@@ -51,16 +51,24 @@ jobs:
       - name: Install dependencies
         run: npm ci --ignore-scripts
 
+      - name: Check the OpenRouter key and pick a free model
+        id: model
+        env:
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          # Optional repository variable: the model to try first.
+          AI_MODEL: ${{ vars.AI_MODEL }}
+        run: node scripts/pick-free-model.mjs
+
       - name: Run Claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
         env:
           # Send every request to OpenRouter, and use the same free model for every role.
           ANTHROPIC_BASE_URL: https://openrouter.ai/api
           ANTHROPIC_AUTH_TOKEN: ${{ secrets.OPENROUTER_API_KEY }}
-          ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ env.AI_MODEL }}
-          ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ env.AI_MODEL }}
-          ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ env.AI_MODEL }}
-          CLAUDE_CODE_SUBAGENT_MODEL: ${{ env.AI_MODEL }}
+          ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ steps.model.outputs.model }}
+          ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ steps.model.outputs.model }}
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ steps.model.outputs.model }}
+          CLAUDE_CODE_SUBAGENT_MODEL: ${{ steps.model.outputs.model }}
         with:
           # The action will not start without this input; the key still goes only to OpenRouter.
           anthropic_api_key: ${{ secrets.OPENROUTER_API_KEY }}
@@ -70,7 +78,14 @@ jobs:
           # 40 turns: a free OpenRouter account allows 50 requests a day.
           # acceptEdits: only the commands listed here may run; everything else is refused.
           claude_args: |
-            --model ${{ env.AI_MODEL }}
+            --model ${{ steps.model.outputs.model }}
             --max-turns 40
             --permission-mode acceptEdits
             --allowedTools "Bash(npm run lint),Bash(npm test),Bash(npm run build),Bash(npm run gate:local)"
+
+      - name: Explain a failure
+        if: failure() && steps.model.outcome == 'success'
+        run: |
+          file="$RUNNER_TEMP/claude-execution-output.json"
+          [ -f "$file" ] || exit 0
+          jq -r 'map(select(.type == "result")) | last | "::error title=AI coder stopped::\(.subtype), \(.num_turns) turns: \((.result // (.errors // [] | join(", "))) | gsub("\\s+"; " ") | .[0:400])"' "$file"

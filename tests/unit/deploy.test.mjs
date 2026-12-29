@@ -32,7 +32,8 @@ describe('deployment config', () => {
   it('sends the AI coder to a free OpenRouter model within the daily limit', () => {
     const workflow = read('.github/workflows/claude-coder.yml')
     assert.match(workflow, /ANTHROPIC_BASE_URL: https:\/\/openrouter\.ai\/api\n/)
-    assert.match(workflow, /AI_MODEL: \$\{\{ vars\.AI_MODEL \|\| '[^']+:free' \}\}/)
+    assert.match(workflow, /run: node scripts\/pick-free-model\.mjs/)
+    assert.match(workflow, /--model \$\{\{ steps\.model\.outputs\.model \}\}/)
     assert.doesNotMatch(workflow, /secrets\.(ANTHROPIC|CLAUDE)/)
     assert.ok(Number(workflow.match(/--max-turns (\d+)/)[1]) < 50)
   })
