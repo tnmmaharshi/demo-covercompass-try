@@ -41,7 +41,7 @@ jobs:
           /tmp/opa check policy/
 
   agent-boundary:
-    name: Agent Cannot Edit Its Own Checks
+    name: Agent Changes Only the Website
     if: github.event_name == 'pull_request' && startsWith(github.head_ref, 'agent/')
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -58,7 +58,7 @@ jobs:
         with:
           node-version: 22
 
-      - name: Reject changes to protected files
+      - name: Reject changes outside the allowed paths
         env:
           BRANCH: ${{ github.head_ref }}
           PR_NUMBER: ${{ github.event.pull_request.number }}

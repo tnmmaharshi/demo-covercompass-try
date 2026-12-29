@@ -1,0 +1,32 @@
+import fs from 'node:fs'
+import { expect, test } from '@playwright/test'
+import AxeBuilder from '@axe-core/playwright'
+
+const pages = fs.readdirSync('website').filter((file) => file.endsWith('.html'))
+
+for (const file of pages) {
+  test(`website ${file} is accessible and fits a phone`, async ({ page }) => {
+    const errors = []
+    page.on('pageerror', (error) => errors.push(error.message))
+    await page.setViewportSize({ width: 360, height: 740 })
+    await page.goto(`/${file}`)
+
+    const width = await page.locator('html').evaluate((html) => html.scrollWidth)
+    expect(width).toBeLessThanOrEqual(360)
+
+    const { violations } = await new AxeBuilder({ page }).analyze()
+    expect(violations).toEqual([])
+    expect(errors).toEqual([])
+  })
+}
+
+test('website navigation opens every page and marks the current one', async ({ page }) => {
+  await page.goto('/')
+  const links = page.getByRole('navigation', { name: 'Main' }).getByRole('link')
+  const count = await links.count()
+  expect(count).toBeGreaterThan(1)
+  for (let i = 0; i < count; i++) {
+    await links.nth(i).click()
+    await expect(links.nth(i)).toHaveAttribute('aria-current', 'page')
+  }
+})

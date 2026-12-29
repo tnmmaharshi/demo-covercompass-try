@@ -1,4 +1,25 @@
-# Agentic SDLC Control Tower (`my-demo`)
+# `my-demo`
+
+This repository has two separate parts:
+
+| Part | Where | Who changes it |
+|---|---|---|
+| **The website** | `website/`, live at <https://slow-puncture-cycles-demo.netlify.app> | You, or the AI coder through GitHub issues |
+| **The AI agent code**: Control Tower dashboard, agents, policies, pipelines | Everything else | People only. A check rejects AI changes here |
+
+## The Website
+
+A demo site for an invented bike repair shop. It is plain HTML and CSS with no build step.
+
+```bash
+npm run website     # then open http://localhost:5174
+```
+
+`netlify.toml` tells Netlify to publish only `website/`. To publish by hand, run `netlify deploy --prod --no-build --dir website`.
+
+**Publish automatically** (once): in the Netlify project, open Project configuration → Build & deploy → Link repository, and choose this repository and the `main` branch. Keep the settings it reads from `netlify.toml`. After that, every merge updates the live site, and every pull request gets its own preview link.
+
+# Agentic SDLC Control Tower
 
 A React + Vite **Agentic SDLC Control Tower** dashboard paired with the complete in-repo governance, security, CI/CD, GitOps, and agent-team blueprint.
 
@@ -29,25 +50,30 @@ npm run dev     # then open http://localhost:5173
 
 ## The Real AI Coder on GitHub
 
-`.github/workflows/claude-coder.yml` runs Claude on real issues. The dashboard is still a simulation and does not show this work.
+`.github/workflows/claude-coder.yml` runs Claude Code on real issues, using a free model from OpenRouter. It may change only `website/`. The dashboard is still a simulation and does not show this work.
 
 **Set up once** (repository admin):
 
 1. Install the Claude GitHub App on this repository only: <https://github.com/apps/claude>.
-2. In Settings → Secrets and variables → Actions, add **one** secret:
-   - `ANTHROPIC_API_KEY`: a key from <https://platform.claude.com>. Set a monthly spend limit there first.
-   - or `CLAUDE_CODE_OAUTH_TOKEN`: for Claude Pro or Max. Create it with `npx @anthropic-ai/claude-code setup-token`.
+2. In Settings → Secrets and variables → Actions, add the secret `OPENROUTER_API_KEY`: a key from <https://openrouter.ai/settings/keys>. No payment is needed.
 3. In Settings → Rules → Rulesets, protect `main`: require a pull request and require the checks to pass.
 
 **Use it:**
 
-1. Issues → New issue → **AI task**. Describe the work and submit.
+1. Issues → New issue → **AI task**. Describe the website change and submit.
 2. Claude replies on the issue and ticks off its steps as it goes.
-3. When it finishes, click **Create a PR** in its reply. **Files changed** shows the work.
+3. When it finishes, click **Create a PR** in its reply. **Files changed** shows the work, and the Netlify preview link shows the result.
 4. To ask for changes, comment on the pull request starting with `@claude`.
 5. Merge when you are happy. Claude cannot merge.
 
-Only people with write access can start it. Each run stops after 60 turns or 30 minutes.
+Only people with write access can start it. Each run stops after 40 turns or 30 minutes.
+
+**Limits of the free setup:**
+
+- A free OpenRouter account allows 50 requests a day and 20 a minute, and failed requests count. That is about one task a day.
+- The model is `z-ai/glm-5.3:free`. If it is withdrawn, set the repository variable `AI_MODEL` to another free model that supports tools: <https://openrouter.ai/collections/free-models>.
+- OpenRouter only guarantees Claude Code with Anthropic's own models, so a free model may make more mistakes or stop early. Check its work before merging.
+- The issue text and the code it reads go to OpenRouter and the model's provider. Do not put secrets in issues.
 
 ## Local Commands
 

@@ -10,6 +10,8 @@ const PROTECTED_PREFIXES = [
   'scripts/check-',
   'agents/',
   'CLAUDE.md',
+  'netlify.toml',
+  'website/netlify.toml',
 ]
 
 /**
@@ -49,8 +51,9 @@ export function evaluateFalsePositiveDecision(actor) {
 
 /**
  * Client-side mirror of policy/agent_boundaries.rego.
+ * With `allowedPrefixes`, the agent may only change files under those paths.
  */
-export function evaluateAgentBoundary({ actorType, agentId, targetBranch, changedFiles = [] }) {
+export function evaluateAgentBoundary({ actorType, agentId, targetBranch, changedFiles = [], allowedPrefixes }) {
   const violations = []
 
   if (actorType !== 'agent') {
@@ -65,6 +68,8 @@ export function evaluateAgentBoundary({ actorType, agentId, targetBranch, change
     const normalized = file.replace(/^\.?\//, '')
     if (PROTECTED_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
       violations.push(`agent "${agentId}" cannot modify protected path "${normalized}"`)
+    } else if (allowedPrefixes && !allowedPrefixes.some((prefix) => normalized.startsWith(prefix))) {
+      violations.push(`agent "${agentId}" may only change ${allowedPrefixes.join(', ')}, not "${normalized}"`)
     }
   }
 

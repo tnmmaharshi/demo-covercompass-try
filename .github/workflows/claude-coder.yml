@@ -29,6 +29,9 @@ jobs:
         contains(fromJSON('["OWNER", "MEMBER", "COLLABORATOR"]'), github.event.comment.author_association))
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    env:
+      # Free OpenRouter model. To change it, set the repository variable AI_MODEL.
+      AI_MODEL: ${{ vars.AI_MODEL || 'z-ai/glm-5.3:free' }}
     # Read-only: branches and comments are written with the Claude GitHub App's short-lived token.
     permissions:
       contents: read
@@ -50,16 +53,24 @@ jobs:
 
       - name: Run Claude
         uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          # Send every request to OpenRouter, and use the same free model for every role.
+          ANTHROPIC_BASE_URL: https://openrouter.ai/api
+          ANTHROPIC_AUTH_TOKEN: ${{ secrets.OPENROUTER_API_KEY }}
+          ANTHROPIC_DEFAULT_OPUS_MODEL: ${{ env.AI_MODEL }}
+          ANTHROPIC_DEFAULT_SONNET_MODEL: ${{ env.AI_MODEL }}
+          ANTHROPIC_DEFAULT_HAIKU_MODEL: ${{ env.AI_MODEL }}
+          CLAUDE_CODE_SUBAGENT_MODEL: ${{ env.AI_MODEL }}
         with:
-          # Set one of these two repository secrets.
-          anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
-          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # The action will not start without this input; the key still goes only to OpenRouter.
+          anthropic_api_key: ${{ secrets.OPENROUTER_API_KEY }}
           branch_prefix: agent/feat/
           additional_permissions: |
             actions: read
+          # 40 turns: a free OpenRouter account allows 50 requests a day.
           # acceptEdits: only the commands listed here may run; everything else is refused.
           claude_args: |
-            --model claude-opus-5-6
-            --max-turns 60
+            --model ${{ env.AI_MODEL }}
+            --max-turns 40
             --permission-mode acceptEdits
             --allowedTools "Bash(npm run lint),Bash(npm test),Bash(npm run build),Bash(npm run gate:local)"

@@ -19,6 +19,13 @@ export default defineConfig([
     },
   },
   {
+    files: ['website/**/*.js'],
+    extends: [js.configs.recommended],
+    languageOptions: {
+      globals: globals.browser,
+    },
+  },
+  {
     files: ['scripts/**/*.mjs', 'tests/**/*.mjs', 'tests/e2e/**/*.js', 'playwright.config.js'],
     extends: [js.configs.recommended],
     languageOptions: {

@@ -14,6 +14,8 @@ const { allowed, violations } = evaluateAgentBoundary({
   actorType: 'agent',
   agentId: branch,
   changedFiles,
+  // Branches made by the AI coder may only change the website.
+  allowedPrefixes: branch.startsWith('agent/feat/') ? ['website/'] : undefined,
 })
 
 if (!allowed) {
@@ -21,4 +23,4 @@ if (!allowed) {
   for (const violation of violations) console.error(`  - ${violation}`)
   process.exit(1)
 }
-console.log(`OK: ${changedFiles.length} file(s) changed by ${branch}; none are protected.`)
+console.log(`OK: ${changedFiles.length} file(s) changed by ${branch}; all allowed.`)

@@ -13,3 +13,4 @@
 /scripts/verify-*.mjs             @tnmmaharshi
 /Dockerfile                       @tnmmaharshi
 /nginx.conf                       @tnmmaharshi
+/netlify.toml                     @tnmmaharshi

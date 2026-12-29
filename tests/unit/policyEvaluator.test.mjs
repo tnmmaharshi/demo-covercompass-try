@@ -1,5 +1,6 @@
 import fs from 'node:fs'
 import assert from 'node:assert/strict'
+import { spawnSync } from 'node:child_process'
 import { describe, it } from 'node:test'
 import {
   evaluateAgentBoundary,
@@ -91,5 +92,15 @@ describe('OPA governance policy mirror', () => {
       const result = evaluateAgentBoundary({ actorType: 'agent', agentId: 'coder', changedFiles: [file] })
       assert.equal(result.allowed, false, file)
     }
+  })
+
+  it('keeps the AI coder inside the website folder', () => {
+    const check = (branch, files) =>
+      spawnSync(process.execPath, ['scripts/verify-agent-boundary.mjs', branch], { input: files.join('\0') }).status
+    assert.equal(check('agent/feat/issue-1', ['website/index.html', 'website/styles.css']), 0)
+    assert.equal(check('agent/feat/issue-1', ['website/index.html', 'src/App.jsx']), 1)
+    assert.equal(check('agent/feat/issue-1', ['website-copy/index.html']), 1)
+    assert.equal(check('agent/feat/issue-1', ['website/netlify.toml']), 1)
+    assert.equal(check('agent/release/abc', ['deploy/k8s/rollout.yaml']), 0)
   })
 })

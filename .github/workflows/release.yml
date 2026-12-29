@@ -4,7 +4,8 @@ on:
   push:
     branches: [main]
     # Merging the digest pull request must not build another image.
-    paths-ignore: ['deploy/**']
+    # The website is published by Netlify, not in this image.
+    paths-ignore: ['deploy/**', 'website/**']
 
 permissions:
   contents: read
