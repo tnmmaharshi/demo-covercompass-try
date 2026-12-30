@@ -1,0 +1,51 @@
+name: Website
+
+# Uploads the website to Netlify. Netlify's own builds are off, because its free plan refuses
+# commits by the AI in a private repository.
+on:
+  pull_request:
+    branches: [main]
+    paths: ['website/**', netlify.toml, .github/workflows/website-deploy.yml]
+  push:
+    branches: [main]
+    paths: ['website/**', netlify.toml, .github/workflows/website-deploy.yml]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: website-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: ${{ github.event_name == 'pull_request' && 'Website Preview' || 'Publish Website' }}
+    # Only main may replace the live website.
+    if: github.event_name == 'pull_request' || github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      NETLIFY_SITE_ID: 9c52deca-ff16-4c1c-96d5-c64f4b64d044
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Upload to Netlify
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          PR_NUMBER: ${{ github.event.pull_request.number }}
+        run: |
+          if [ -z "$NETLIFY_AUTH_TOKEN" ]; then
+            echo "::error title=Netlify token missing::Add the repository secret NETLIFY_AUTH_TOKEN. The README says how."
+            exit 1
+          fi
+          if [ -n "$PR_NUMBER" ]; then target=(--alias "pr-$PR_NUMBER"); else target=(--prod); fi
+          npx --yes netlify-cli@26.2.0 deploy --no-build --dir website --site "$NETLIFY_SITE_ID" "${target[@]}"

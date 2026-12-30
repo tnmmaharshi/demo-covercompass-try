@@ -2,7 +2,8 @@
 
 Two separate parts. `README.md` describes the layout.
 
-- `website/`: the public website, published by Netlify. **Issues are about this part** unless they say otherwise.
+- `website/`: the public website, uploaded to Netlify by `.github/workflows/website-deploy.yml`. **Issues are about this part** unless they say otherwise.
+- The GitHub repository is private; do not add steps that need a public one.
 - Everything else: the Control Tower dashboard (React 19 + Vite) and the CI, policy, agent and deployment files.
 
 ## Website

@@ -19,6 +19,9 @@ env:
 jobs:
   build-sign-and-release:
     name: Build Once, Scan, Sign & Attest
+    # Off while the repository is private: attestations need a public one, and signing would write
+    # the repository's name to a public log.
+    if: github.event.repository.visibility == 'public'
     runs-on: ubuntu-latest
     timeout-minutes: 20
     outputs:

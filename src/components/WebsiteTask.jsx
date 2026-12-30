@@ -115,9 +115,9 @@ export function WebsiteTask({ task, badge, github, busy, run, onSelect }) {
             type="button"
             className="ct-btn"
             disabled={busy}
-            onClick={() => run((api) => api.runChecks(number), 'The checks are starting.')}
+            onClick={() => run((api) => api.runChecks(number), 'The checks and the preview are starting.')}
           >
-            Run checks
+            Run checks and preview
           </button>
         )}
         <a className="ct-btn" href={task.url} target="_blank" rel="noopener noreferrer">

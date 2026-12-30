@@ -39,23 +39,23 @@ export function WebsiteView() {
   const github = useMemo(() => createGitHub({ token }), [token])
 
   const refresh = useCallback(async () => {
+    if (!token) return
     try {
       setData(await github.loadTasks())
       setLoadError('')
     } catch (error) {
       setLoadError(error.message)
     }
-  }, [github])
+  }, [github, token])
 
   useEffect(() => {
     let stopped = false
     let timer
     const load = async () => {
       if (!document.hidden) await refresh()
-      // Without a token GitHub allows few requests, so only the button refreshes.
-      if (!stopped && token) timer = setTimeout(load, REFRESH_MS)
+      if (!stopped) timer = setTimeout(load, REFRESH_MS)
     }
-    timer = setTimeout(load, 0)
+    if (token) timer = setTimeout(load, 0)
     return () => {
       stopped = true
       clearTimeout(timer)
@@ -71,6 +71,9 @@ export function WebsiteView() {
   const disconnect = () => {
     forgetToken()
     setToken('')
+    setData(null)
+    setLoadError('')
+    setSelectedKey(null)
     setMessage({ text: 'GitHub is disconnected and the token is removed from this browser.' })
   }
 
@@ -121,9 +124,11 @@ export function WebsiteView() {
           </p>
         </div>
         <div className="ct-web-actions">
-          <button type="button" className="ct-btn" onClick={refresh}>
-            Refresh
-          </button>
+          {token && (
+            <button type="button" className="ct-btn" onClick={refresh}>
+              Refresh
+            </button>
+          )}
           {token ? (
             <button type="button" className="ct-btn" onClick={disconnect}>
               Disconnect GitHub
@@ -141,7 +146,7 @@ export function WebsiteView() {
 
       {!token && (
         <p className="ct-web-notice">
-          You can look at everything now. Connect GitHub to start tasks, publish, and see updates automatically.
+          The project is private. Connect GitHub to see the tasks, start new ones and publish.
         </p>
       )}
       {loadError && (
@@ -156,7 +161,7 @@ export function WebsiteView() {
       <div className="ct-web-grid">
         <section className="ct-card" aria-labelledby="tasks-heading">
           <h2 id="tasks-heading">Tasks</h2>
-          {!data && !loadError && <p className="ct-web-empty">Loading from GitHub…</p>}
+          {token && !data && !loadError && <p className="ct-web-empty">Loading from GitHub…</p>}
           {data && active.length === 0 && (
             <p className="ct-web-empty">No open tasks. Start one with “New website task”.</p>
           )}

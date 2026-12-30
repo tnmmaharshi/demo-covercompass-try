@@ -1,7 +1,8 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
+import { REQUIRED_CHECKS } from '../../src/lib/github.js'
 
-const CHECKS = ['Build, Lint & Unit Tests', 'Agent Changes Only the Website']
+const CHECKS = [...REQUIRED_CHECKS, 'Agent Changes Only the Website', 'Website Preview']
 const BRANCH = 'agent/feat/issue-5-9'
 const at = () => new Date().toISOString()
 const token = `github_pat_${'a'.repeat(20)}`
@@ -53,8 +54,8 @@ async function fakeGitHub(page) {
     if (path.includes('/files')) return reply([{ filename: 'website/index.html', additions: 1, deletions: 1, patch: '@@ -1 +1 @@\n-old\n+new' }])
     if (path.startsWith('/pulls/')) return reply(state.pulls[0])
     if (path.startsWith('/compare/')) return reply({ behind_by: state.behind })
-    if (path.startsWith('/rules/')) return reply([{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: CHECKS[0] }] } }])
-    return reply({ check_runs: state.checks.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success', html_url: 'https://github.com/x' })) })
+    if (path.startsWith('/actions/runs?')) return reply({ workflow_runs: [{ id: 1, workflow_id: 1, run_attempt: 1, status: 'completed' }] })
+    return reply({ jobs: state.checks.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success', html_url: 'https://github.com/x' })) })
   })
   return state
 }
@@ -71,11 +72,12 @@ const expectAccessible = async (page) => {
   expect(violations).toEqual([])
 }
 
-test('shows the live website and tasks before GitHub is connected', async ({ page }) => {
+test('shows only the live website before GitHub is connected', async ({ page }) => {
   const github = await fakeGitHub(page)
   await page.goto('/')
   await expect(page.frameLocator('iframe[title="Live website"]').getByRole('heading', { name: 'Preview page' })).toBeVisible()
-  await expect(page.getByRole('button', { name: /Add a form Ready to preview/ })).toBeVisible()
+  await expect(page.getByText('The project is private.')).toBeVisible()
+  await expect(page.getByRole('button', { name: /Add a form/ })).toHaveCount(0)
   await expectAccessible(page)
 
   await page.getByRole('button', { name: 'New website task' }).click()
@@ -98,7 +100,7 @@ test('takes a finished task from preview to published', async ({ page }) => {
   await expect(page.frameLocator('iframe[title="Preview of Add a form"]').getByRole('heading')).toBeVisible()
   await page.getByText('Changed files: 1').click()
   await expect(page.getByText('+new')).toBeVisible()
-  await page.getByText('Checks: 2 of 2 passed').click()
+  await page.getByText('Checks: 8 of 8 passed').click()
   await expectAccessible(page)
 
   await page.getByRole('button', { name: 'Publish to website' }).click()
@@ -133,8 +135,8 @@ test('blocks publishing until the change is up to date and checked', async ({ pa
   await connect(page)
   await page.getByRole('button', { name: /Add a form Checks not started/ }).click()
   await expect(page.getByRole('button', { name: 'Publish to website' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Run checks' }).click()
-  await expect(page.getByText('The checks are starting.')).toBeVisible()
+  await page.getByRole('button', { name: 'Run checks and preview' }).click()
+  await expect(page.getByText('The checks and the preview are starting.')).toBeVisible()
   expect(github.calls.map((call) => call[2])).toEqual([{ state: 'closed' }, { state: 'open' }])
 
   github.checks = CHECKS

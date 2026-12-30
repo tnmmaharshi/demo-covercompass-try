@@ -17,7 +17,14 @@ npm run website     # then open http://localhost:5174
 
 `netlify.toml` tells Netlify to publish only `website/`. To publish by hand, run `netlify deploy --prod --no-build --dir website`.
 
-**Publish automatically** (once): in the Netlify project, open Project configuration → Build & deploy → Link repository, and choose this repository and the `main` branch. Keep the settings it reads from `netlify.toml`. After that, every merge updates the live site, and every pull request gets its own preview link.
+**Publish automatically** (once): `.github/workflows/website-deploy.yml` uploads every merge to the live site, and every pull request to its own preview, `https://pr-<number>--slow-puncture-cycles-demo.netlify.app`. It needs the repository secret `NETLIFY_AUTH_TOKEN`: a token from <https://app.netlify.com/user/applications#personal-access-tokens>. The token can change every site in the Netlify account, so give it an expiry date. Netlify's own builds are off, because its free plan refuses the AI's commits in a private repository.
+
+## This Repository Is Private
+
+- The live website, its previews and the dashboard page are still public web pages. The dashboard shows nothing about the project without a GitHub token.
+- GitHub's free plan does not enforce rules on `main` for private repositories. The dashboard refuses to publish until the required checks pass; the merge button on GitHub does not.
+- Dependency Review and the container release (`release.yml`) are skipped, because they need a public repository. Trivy still checks the dependencies.
+- GitHub Actions minutes are limited for private repositories. See Settings → Billing for what is left.
 
 # Agentic SDLC Control Tower
 
@@ -55,7 +62,7 @@ Write what you want in a GitHub issue, and a free OpenRouter model changes the w
 **Set up once** (repository admin):
 
 1. In Settings → Secrets and variables → Actions, add the secret `OPENROUTER_API_KEY`: a key from <https://openrouter.ai/settings/keys>. No payment is needed.
-2. In Settings → Rules → Rulesets, protect `main`: require a pull request and require the checks to pass.
+2. Add the secret `NETLIFY_AUTH_TOKEN`, as described under The Website.
 
 **Use it on GitHub:**
 
@@ -76,7 +83,7 @@ Write what you want in a GitHub issue, and a free OpenRouter model changes the w
 
 ## Control the Website From the Dashboard
 
-Developers open <https://slow-puncture-cycles-demo.netlify.app/developer>, or run `npm run dev` and open <http://localhost:5173>. No page links to the address, but it is not a secret because this repository is public. What protects the website is the GitHub token: without one, the dashboard can only show what is already public.
+Developers open <https://slow-puncture-cycles-demo.netlify.app/developer>, or run `npm run dev` and open <http://localhost:5173>. No page links to the address, but do not rely on it being secret. What protects the website is the GitHub token: without one, the dashboard shows only the live website.
 
 The address forwards to a separate Netlify site, so that code on the website can never read the token. After changing the dashboard, publish it with `npm run dashboard:publish`.
 
@@ -88,7 +95,7 @@ The **Website** tab works with the real repository:
 4. Look at the preview, the checks and the changed files. **Ask the AI for a change** if needed.
 5. **Publish to website** merges it. This is possible only when every required check passed on the exact version shown and it is up to date with `main`. **Discard** closes it.
 
-**Update** and **Run checks** appear when a change is behind `main` or its newest version has not been checked. Without a token you can only look, and GitHub allows about 60 requests an hour.
+**Update** and **Run checks and preview** appear when a change is behind `main` or its newest version has not been checked.
 
 ## Local Commands
 

@@ -24,7 +24,7 @@ export function WebsiteTaskDialog({ onCreate, onClose }) {
             placeholder={'On the contact page, ask for a name, an email and a message.\nPut it under the opening hours.'}
           />
         </label>
-        <p className="ct-form-text">This creates a public GitHub issue, so do not write passwords or private details.</p>
+        <p className="ct-form-text">The text and the website files are sent to a free AI on OpenRouter, so do not write passwords or private details.</p>
         <div className="ct-form-actions">
           <button type="button" className="ct-btn" onClick={onClose}>
             Cancel

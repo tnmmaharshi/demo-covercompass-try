@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
+import fs from 'node:fs'
 import { describe, it } from 'node:test'
-import { buildTasks, createGitHub, readAiState, summarizeChecks } from '../../src/lib/github.js'
+import { REQUIRED_CHECKS, buildTasks, createGitHub, readAiState, summarizeChecks } from '../../src/lib/github.js'
 import { readToken, saveToken } from '../../src/lib/tokenStore.js'
 
 const now = Date.parse('2026-01-01T12:00:00Z')
@@ -38,18 +39,30 @@ describe('AI state from a conversation', () => {
 })
 
 describe('check summary', () => {
+  const all = (names, change = {}) => names.map((name) => run(name, name in change ? change[name] : 'success'))
+  const [first, second] = REQUIRED_CHECKS
+
   it('passes only when every required check passed', () => {
-    assert.equal(summarizeChecks([run('A'), run('B', 'skipped')], ['A', 'B']).state, 'passed')
-    assert.equal(summarizeChecks([run('A')], ['A', 'B']).state, 'missing')
-    assert.equal(summarizeChecks([run('A'), run('B', null)], ['A', 'B']).state, 'running')
-    assert.equal(summarizeChecks([run('A', null), run('B', 'failure')], ['A', 'B']).state, 'failed')
-    assert.equal(summarizeChecks([], []).state, 'missing')
+    const state = (runs) => summarizeChecks(runs).state
+    assert.equal(state(all(REQUIRED_CHECKS, { [first]: 'skipped' })), 'passed')
+    assert.equal(state(all(REQUIRED_CHECKS.slice(1))), 'missing')
+    assert.equal(state(all(REQUIRED_CHECKS, { [first]: null })), 'running')
+    assert.equal(state(all(REQUIRED_CHECKS, { [first]: null, [second]: 'failure' })), 'failed')
+    assert.equal(state([]), 'missing')
   })
 
-  it('uses the newest run and always requires the folder check for AI branches', () => {
-    assert.equal(summarizeChecks([run('A', 'failure', 1), run('A', 'success', 2)], ['A']).state, 'passed')
-    assert.equal(summarizeChecks([run('A')], ['A'], 'agent/feat/issue-1-1').state, 'missing')
-    assert.equal(summarizeChecks([run('A'), run('Agent Changes Only the Website', 'failure')], ['A'], 'agent/feat/x').state, 'failed')
+  it('uses the newest run, and also requires the folder check and preview for AI branches', () => {
+    assert.equal(summarizeChecks([run(first, 'failure', 0), ...all(REQUIRED_CHECKS)]).state, 'passed')
+    assert.equal(summarizeChecks(all(REQUIRED_CHECKS), 'agent/feat/issue-1-1').state, 'missing')
+    const ai = [...REQUIRED_CHECKS, 'Agent Changes Only the Website', 'Website Preview']
+    assert.equal(summarizeChecks(all(ai), 'agent/feat/x').state, 'passed')
+    assert.equal(summarizeChecks(all(ai, { 'Agent Changes Only the Website': 'failure' }), 'agent/feat/x').state, 'failed')
+  })
+
+  it('requires checks that exist in the workflows', () => {
+    const folder = new URL('../../.github/workflows/', import.meta.url)
+    const workflows = fs.readdirSync(folder).map((file) => fs.readFileSync(new URL(file, folder), 'utf8')).join('\n')
+    for (const name of [...REQUIRED_CHECKS, 'Agent Changes Only the Website', 'Website Preview']) assert.ok(workflows.includes(name), name)
   })
 })
 
@@ -62,7 +75,7 @@ describe('task list', () => {
     const { active, published } = buildTasks({
       now,
       pulls: [open, pull(3, 'agent/feat/issue-1-1', { state: 'closed', merged_at: at }), pull(2, 'agent/release/x', { state: 'closed', merged_at: at })],
-      pullData: [{ pull: open, checks: summarizeChecks([], ['A']), comments: [] }],
+      pullData: [{ pull: open, checks: summarizeChecks([]), comments: [] }],
       issueData: [
         { issue: issue(5), comments: [done('agent/feat/issue-5-9')] },
         { issue: issue(6), comments: [done('agent/feat/issue-6-1')] },
@@ -79,8 +92,9 @@ describe('GitHub client', () => {
     const calls = []
     const routes = {
       'GET /pulls/7': { state: 'open', mergeable: true, head: { sha: 'abc', ref: 'fix' } },
-      'GET /commits/abc/check-runs?per_page=100': { check_runs: [run('A')] },
-      'GET /rules/branches/main': [{ type: 'required_status_checks', parameters: { required_status_checks: [{ context: 'A' }] } }],
+      'GET /actions/runs?head_sha=abc&event=pull_request&per_page=50': { workflow_runs: [{ id: 1, workflow_id: 9, run_attempt: 1, status: 'completed' }, { id: 2, workflow_id: 9, run_attempt: 1, status: 'completed' }] },
+      'GET /actions/runs/1/jobs?per_page=100': { jobs: REQUIRED_CHECKS.map((name) => run(name, 'failure')) },
+      'GET /actions/runs/2/jobs?per_page=100': { jobs: REQUIRED_CHECKS.map((name) => run(name)) },
       'GET /compare/main...abc': { behind_by: 0 },
       'PUT /pulls/7/merge': { merged: true },
       ...overrides,
@@ -103,8 +117,8 @@ describe('GitHub client', () => {
 
   it('never publishes unchecked, outdated or changed work, even for an owner', async () => {
     const cases = [
-      [{ 'GET /commits/abc/check-runs?per_page=100': { check_runs: [run('A', 'failure')] } }, /checks/],
-      [{ 'GET /commits/abc/check-runs?per_page=100': { check_runs: [] } }, /checks/],
+      [{ 'GET /actions/runs/2/jobs?per_page=100': { jobs: REQUIRED_CHECKS.map((name) => run(name, 'failure')) } }, /checks/],
+      [{ 'GET /actions/runs?head_sha=abc&event=pull_request&per_page=50': { workflow_runs: [] } }, /checks/],
       [{ 'GET /compare/main...abc': { behind_by: 2 } }, /Update/],
       [{ 'GET /pulls/7': { state: 'open', mergeable: false, head: { sha: 'abc', ref: 'fix' } } }, /conflicts/],
       [{ 'GET /pulls/7': { state: 'open', head: { sha: 'new', ref: 'fix' } } }, /updated after/],
@@ -124,20 +138,19 @@ describe('GitHub client', () => {
     assert.deepEqual(calls.map((call) => call.body), [{ title: 'Form', body: '/ai\n\nForm' }, { body: '/ai make it blue' }])
   })
 
-  it('reads check results without the token when the token may not, but never writes that way', async () => {
-    const forbidden = Response.json({ message: 'Resource not accessible' }, { status: 403 })
-    const { api, calls } = setup({ 'GET /pulls/7': forbidden, 'PATCH /pulls/7': forbidden })
-    await assert.rejects(api.publish(7, 'abc'))
-    assert.deepEqual(calls.map((call) => call.auth), ['Bearer t', undefined])
-    calls.length = 0
-    await assert.rejects(api.closePull(7), /not allowed/)
-    assert.equal(calls.length, 1)
+  it('reads the jobs of a finished run only once', async () => {
+    const { api, calls } = setup()
+    await api.publish(7, 'abc')
+    await api.publish(7, 'abc')
+    assert.equal(calls.filter((call) => call.key.includes('/jobs')).length, 1)
   })
 
   it('explains a rejected token and the request limit', async () => {
     const reject = (status, headers) => setup({ 'PATCH /pulls/7': Response.json({ message: 'x' }, { status, headers }) }).api.closePull(7)
     await assert.rejects(reject(401), /Connect again/)
-    await assert.rejects(reject(403, { 'x-ratelimit-remaining': '0' }), /60 requests/)
+    await assert.rejects(reject(403), /not allowed/)
+    await assert.rejects(reject(404), /cannot see the repository/)
+    await assert.rejects(reject(403, { 'x-ratelimit-remaining': '0' }), /too many requests/)
   })
 })
 

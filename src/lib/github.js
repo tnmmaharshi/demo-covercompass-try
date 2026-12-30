@@ -1,10 +1,21 @@
-// The one repository and site this dashboard controls.
+// The one repository and site this dashboard controls. The repository is private.
 export const REPO = 'tnmmaharshi/demo-covercompass-try'
 export const LIVE_URL = 'https://slow-puncture-cycles-demo.netlify.app'
-export const previewUrl = (number) => `https://deploy-preview-${number}--slow-puncture-cycles-demo.netlify.app`
+export const previewUrl = (number) => `https://pr-${number}--slow-puncture-cycles-demo.netlify.app`
 
 const API = `https://api.github.com/repos/${REPO}`
 const BRANCH = 'main'
+
+// GitHub does not enforce rules on a private repository with a free plan, so the dashboard does.
+export const REQUIRED_CHECKS = [
+  'Build, Lint & Unit Tests',
+  'Gitleaks Secret Scan',
+  'Semgrep SAST',
+  'Trivy Deps & IaC Scan',
+  'Verify SHA Pinning, Agent Specs & Local Secrets',
+  'Playwright E2E, Accessibility & Visual Diff',
+]
+const AI_CHECKS = ['Agent Changes Only the Website', 'Website Preview']
 
 export const TOKEN_URL =
   'https://github.com/settings/personal-access-tokens/new?' +
@@ -19,51 +30,58 @@ export const TOKEN_URL =
 
 function explain(status, message, response) {
   if (status === 401) return 'GitHub did not accept the token. It may have expired. Connect again with a new one.'
-  if (response.headers.get('x-ratelimit-remaining') === '0') {
-    return 'GitHub allows only 60 requests an hour without a token. Connect GitHub, or try again later.'
-  }
-  if (status === 403) return `The token is not allowed to do this. Check its permissions. (${message})`
+  if (response.headers.get('x-ratelimit-remaining') === '0') return 'GitHub received too many requests. Try again later.'
+  if (status === 403) return `The token is not allowed to do this. Check its permissions, or do this step on GitHub. (${message})`
+  if (status === 404) return 'The token cannot see the repository. Create one that includes it, and connect again.'
   return `GitHub answered: ${message}`
 }
 
-/** Talks to the GitHub API. Reading works without a token because the repository is public. */
-export function createGitHub({ token = '', fetch = (...args) => globalThis.fetch(...args) } = {}) {
-  async function request(method, path, body, auth = token) {
+/** Talks to the GitHub API with a person's token. */
+export function createGitHub({ token, fetch = (...args) => globalThis.fetch(...args) } = {}) {
+  // Jobs of finished runs do not change, so they are read once.
+  const finishedJobs = new Map()
+
+  async function request(method, path, body) {
     let response
     try {
       response = await fetch(`${API}${path}`, {
         method,
         // Always ask GitHub; unchanged answers are cheap and do not count towards the limit.
         cache: 'no-cache',
-        headers: { accept: 'application/vnd.github+json', ...(auth && { authorization: `Bearer ${auth}` }) },
+        headers: { accept: 'application/vnd.github+json', authorization: `Bearer ${token}` },
         body: body && JSON.stringify(body),
       })
     } catch {
       throw new Error('GitHub cannot be reached. Check your internet connection.')
     }
     if (response.ok) return response.status === 204 ? null : response.json()
-    // Fine-grained tokens cannot read check results, although anyone can on a public repository.
-    if (method === 'GET' && auth && response.status === 403) return request(method, path, body, '')
     const { message = `error ${response.status}` } = await response.json().catch(() => ({}))
     throw Object.assign(new Error(explain(response.status, message, response)), { status: response.status })
   }
   const get = (path) => request('GET', path)
 
   const comments = (number) => get(`/issues/${number}/comments?per_page=100`)
-  const checkRuns = async (sha) => (await get(`/commits/${sha}/check-runs?per_page=100`)).check_runs
-  async function requiredChecks() {
-    const rules = await get(`/rules/branches/${BRANCH}`)
-    return rules
-      .filter((rule) => rule.type === 'required_status_checks')
-      .flatMap((rule) => rule.parameters.required_status_checks.map((check) => check.context))
+  // Personal tokens cannot read check results on a private repository, but they can read the jobs behind them.
+  async function checkRuns(sha) {
+    const { workflow_runs: runs } = await get(`/actions/runs?head_sha=${sha}&event=pull_request&per_page=50`)
+    const latest = new Map()
+    for (const run of runs) if (!(latest.get(run.workflow_id)?.id > run.id)) latest.set(run.workflow_id, run)
+    const jobs = await Promise.all(
+      [...latest.values()].map(async ({ id, run_attempt: attempt, status }) => {
+        const key = `${id}/${attempt}`
+        const result = finishedJobs.get(key) ?? (await get(`/actions/runs/${id}/jobs?per_page=100`)).jobs
+        if (status === 'completed') finishedJobs.set(key, result)
+        return result
+      }),
+    )
+    return jobs.flat()
   }
 
   return {
     async loadTasks(now = Date.now()) {
-      const [issues, pulls, required] = await Promise.all([
+      const [issues, pulls] = await Promise.all([
         get('/issues?state=open&per_page=30'),
         get('/pulls?state=all&sort=updated&direction=desc&per_page=50'),
-        requiredChecks(),
       ])
       const openPulls = pulls.filter((pull) => pull.state === 'open')
       const openIssues = issues.filter((issue) => !issue.pull_request)
@@ -71,7 +89,7 @@ export function createGitHub({ token = '', fetch = (...args) => globalThis.fetch
         Promise.all(
           openPulls.map(async (pull) => {
             const [runs, thread] = await Promise.all([checkRuns(pull.head.sha), comments(pull.number)])
-            return { pull, checks: summarizeChecks(runs, required, pull.head.ref), comments: thread }
+            return { pull, checks: summarizeChecks(runs, pull.head.ref), comments: thread }
           }),
         ),
         Promise.all(
@@ -110,16 +128,16 @@ export function createGitHub({ token = '', fetch = (...args) => globalThis.fetch
     },
 
     /**
-     * Merges exactly the commit the person looked at. The rules are checked again here, because an
-     * owner's token may be allowed to skip them.
+     * Merges exactly the commit the person looked at. Everything is checked again here, because
+     * GitHub itself would allow the merge.
      */
     async publish(number, sha) {
       const pull = await get(`/pulls/${number}`)
       if (pull.state !== 'open') throw new Error('This change is already closed.')
       if (pull.head.sha !== sha) throw new Error('This change was updated after you opened it. Look at it again first.')
       if (pull.mergeable === false) throw new Error('This change conflicts with the live site. Ask the AI to make it again.')
-      const [runs, required, compare] = await Promise.all([checkRuns(sha), requiredChecks(), get(`/compare/${BRANCH}...${sha}`)])
-      if (summarizeChecks(runs, required, pull.head.ref).state !== 'passed') throw new Error('The checks have not all passed yet.')
+      const [runs, compare] = await Promise.all([checkRuns(sha), get(`/compare/${BRANCH}...${sha}`)])
+      if (summarizeChecks(runs, pull.head.ref).state !== 'passed') throw new Error('The checks have not all passed yet.')
       if (compare.behind_by > 0) throw new Error('This change needs the newest version of the project first. Select "Update".')
       return request('PUT', `/pulls/${number}/merge`, { sha, merge_method: 'squash' })
     },
@@ -130,19 +148,16 @@ const AI_BRANCH = /^agent\/feat\//
 const PASSED = new Set(['success', 'neutral', 'skipped'])
 
 /** Combines GitHub's check results into one state. A required check that never ran counts as missing. */
-export function summarizeChecks(runs, required, branch = '') {
-  const names = [...required]
-  if (AI_BRANCH.test(branch)) names.push('Agent Changes Only the Website')
-  // Without rules to read, every check that ran must pass.
-  const wanted = names.length ? names : runs.map((run) => run.name)
-  const items = wanted.map((name) => {
+export function summarizeChecks(runs, branch = '') {
+  const names = AI_BRANCH.test(branch) ? [...REQUIRED_CHECKS, ...AI_CHECKS] : REQUIRED_CHECKS
+  const items = names.map((name) => {
     const run = runs.filter((item) => item.name === name).sort((a, b) => b.id - a.id)[0]
     if (!run) return { name, state: 'missing' }
     const state = run.status !== 'completed' ? 'running' : PASSED.has(run.conclusion) ? 'passed' : 'failed'
     return { name, state, url: run.html_url }
   })
   const has = (state) => items.some((item) => item.state === state)
-  const state = has('failed') ? 'failed' : has('running') ? 'running' : has('missing') || !items.length ? 'missing' : 'passed'
+  const state = has('failed') ? 'failed' : has('running') ? 'running' : has('missing') ? 'missing' : 'passed'
   return { state, items }
 }
 
