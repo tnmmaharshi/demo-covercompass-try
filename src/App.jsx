@@ -9,6 +9,7 @@ import { NewIssueDialog } from './components/NewIssueDialog.jsx'
 import { PipelineView } from './components/PipelineView.jsx'
 import { SpendTable } from './components/SpendTable.jsx'
 import { TicketDrawer } from './components/TicketDrawer.jsx'
+import { WebsiteView } from './components/WebsiteView.jsx'
 import {
   CI_LOOPS_HISTOGRAM,
   DONE_PER_WEEK,
@@ -32,7 +33,8 @@ import {
 import './App.css'
 
 const TABS = [
-  { id: 'control-tower', label: 'Control Tower' },
+  { id: 'website', label: 'Website' },
+  { id: 'control-tower', label: 'Simulation' },
   { id: 'pipeline-gates', label: 'Pipeline & Gates' },
   { id: 'agents-security', label: 'Agents & Security' },
 ]
@@ -54,7 +56,9 @@ function getStorage() {
 }
 
 function App() {
-  const [activeTab, setActiveTab] = useState('control-tower')
+  const [activeTab, setActiveTab] = useState(
+    () => TABS.find((tab) => `#${tab.id}` === window.location.hash)?.id ?? TABS[0].id,
+  )
   const [project, setProject] = useState('All')
   const [team, setTeam] = useState('All')
   const [timeRange, setTimeRange] = useState('Last 30 days')
@@ -65,6 +69,9 @@ function App() {
     loadState(getStorage(), initial),
   )
   const { tickets, events, autonomyEnabled, sample } = state
+
+  // The address keeps the tab, so a refresh stays where you were.
+  useEffect(() => window.history.replaceState(null, '', `#${activeTab}`), [activeTab])
 
   useEffect(() => saveState(getStorage(), state), [state])
 
@@ -141,6 +148,7 @@ function App() {
   return (
     <div className="ct-shell">
       <Header
+        showControls={activeTab === 'control-tower'}
         project={project}
         team={team}
         timeRange={timeRange}
@@ -185,6 +193,7 @@ function App() {
           role="tabpanel"
           aria-labelledby={`tab-${activeTab}`}
         >
+        {activeTab === 'website' && <WebsiteView />}
         {activeTab === 'control-tower' && (
           <>
             <KpiStrip

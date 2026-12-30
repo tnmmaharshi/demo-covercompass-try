@@ -43,21 +43,21 @@ npm install
 npm run dev     # then open http://localhost:5173
 ```
 
-1. The board starts empty. Click **+ New issue**, write what you want done, and press **Create and start agents**.
+1. Open the **Simulation** tab. The board starts empty. Click **+ New issue**, write what you want done, and press **Create and start agents**.
 2. The ticket opens and shows all 10 agents working one after another. It is released in about a minute.
 3. Create an issue about a **database migration**. It is risky (T2), so it waits under **Needs attention** until you click **Approve (T2)**, once for the plan and once for the release.
 4. **Pause all** stops every agent. **Clear board** starts again. On an empty board, **Load sample data** shows a busy team.
 
 ## The Real AI Coder on GitHub
 
-Write what you want in a GitHub issue, and a free OpenRouter model changes the website. The code is in `scripts/ai-coder/` and runs from `.github/workflows/ai-coder.yml`. The dashboard is still a simulation and does not show this work.
+Write what you want in a GitHub issue, and a free OpenRouter model changes the website. The code is in `scripts/ai-coder/` and runs from `.github/workflows/ai-coder.yml`. You can do all of this from the dashboard's **Website** tab; see below.
 
 **Set up once** (repository admin):
 
 1. In Settings → Secrets and variables → Actions, add the secret `OPENROUTER_API_KEY`: a key from <https://openrouter.ai/settings/keys>. No payment is needed.
 2. In Settings → Rules → Rulesets, protect `main`: require a pull request and require the checks to pass.
 
-**Use it:**
+**Use it on GitHub:**
 
 1. Issues → New issue → **AI task**. Keep `/ai` as the first line and write the website change below it.
 2. The AI replies on the issue. When it is done, click **Create the pull request** in the reply.
@@ -74,6 +74,22 @@ Write what you want in a GitHub issue, and a free OpenRouter model changes the w
 - Free models make mistakes. Check the preview before merging.
 - The issue text and the website files go to OpenRouter and the model's provider. Do not put secrets in issues.
 
+## Control the Website From the Dashboard
+
+Developers open <https://slow-puncture-cycles-demo.netlify.app/developer>, or run `npm run dev` and open <http://localhost:5173>. No page links to the address, but it is not a secret because this repository is public. What protects the website is the GitHub token: without one, the dashboard can only show what is already public.
+
+The address forwards to a separate Netlify site, so that code on the website can never read the token. After changing the dashboard, publish it with `npm run dashboard:publish`.
+
+The **Website** tab works with the real repository:
+
+1. Select **Connect GitHub** once and follow the steps to create a token for this repository only. It stays in your browser.
+2. **New website task** starts the AI. The list shows its progress and refreshes every 20 seconds.
+3. **Create preview** opens the pull request and starts the checks and the Netlify preview.
+4. Look at the preview, the checks and the changed files. **Ask the AI for a change** if needed.
+5. **Publish to website** merges it. This is possible only when every required check passed on the exact version shown and it is up to date with `main`. **Discard** closes it.
+
+**Update** and **Run checks** appear when a change is behind `main` or its newest version has not been checked. Without a token you can only look, and GitHub allows about 60 requests an hour.
+
 ## Local Commands
 
 ```bash
@@ -84,7 +100,7 @@ npm run test         # Node 22 unit tests (controlTower, towerState, inputGuard,
 
 ## How the Dashboard Behaves
 
-The data is simulated; no real agents, Jira, Slack or cluster are connected.
+This is about the **Simulation** tab. Its data is made up; no real agents, Jira, Slack or cluster are connected.
 
 - **Live flow:** while autonomy is on, one ticket takes a step every 2 seconds (4 on the sample board), following the same rules as `policy/sdlc_governance.rego`. **Pause all** stops every step.
 - **Tier 2 tickets** wait for a person twice: once to approve the plan and once to approve the release.

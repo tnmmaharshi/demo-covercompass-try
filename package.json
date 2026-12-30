@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dashboard:build": "vite build --outDir deploy/dashboard/dist --emptyOutDir",
+    "dashboard:publish": "npm run dashboard:build && cd deploy/dashboard && netlify deploy --prod --no-build --dir dist --site ea69c32c-3b0c-4bf1-a814-b0f24da74cfd",
     "website": "vite website --port 5174",
     "build": "vite build",
     "lint": "eslint .",

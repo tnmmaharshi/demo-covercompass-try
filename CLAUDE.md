@@ -14,6 +14,7 @@ Two separate parts. `README.md` describes the layout.
 
 ## Dashboard
 
+- The **Website** tab is real: `src/lib/github.js` reads and changes this repository through the GitHub API. The other tabs are a simulation. Browser tests must fake `api.github.com`.
 - Ticket rules live in `src/lib/controlTower.js`, state in `src/lib/towerState.js`, sample data in `src/data/`. Keep logic there and out of the components.
 - Add or update a test in `tests/unit/` for every behaviour change, and in `tests/e2e/` for a new user flow.
 

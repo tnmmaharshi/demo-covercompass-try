@@ -1,15 +1,7 @@
-import { useLayoutEffect, useRef } from 'react'
 import { PROJECTS } from '../data/mockData.js'
+import { ModalDialog } from './ModalDialog.jsx'
 
 export function NewIssueDialog({ onCreate, onClose }) {
-  const dialogRef = useRef(null)
-
-  useLayoutEffect(() => {
-    const dialog = dialogRef.current
-    dialog.showModal()
-    return () => dialog.close()
-  }, [])
-
   const handleSubmit = (event) => {
     event.preventDefault()
     const data = Object.fromEntries(new FormData(event.currentTarget))
@@ -17,15 +9,7 @@ export function NewIssueDialog({ onCreate, onClose }) {
   }
 
   return (
-    <dialog
-      ref={dialogRef}
-      className="ct-issue-dialog"
-      aria-labelledby="new-issue-title"
-      onCancel={(event) => {
-        event.preventDefault()
-        onClose()
-      }}
-    >
+    <ModalDialog labelledBy="new-issue-title" onClose={onClose}>
       <form onSubmit={handleSubmit}>
         <h2 id="new-issue-title">New issue</h2>
 
@@ -80,6 +64,6 @@ export function NewIssueDialog({ onCreate, onClose }) {
           </button>
         </div>
       </form>
-    </dialog>
+    </ModalDialog>
   )
 }
