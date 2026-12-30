@@ -1,6 +1,7 @@
 import { PROJECTS, TEAMS, TIME_RANGES } from '../data/mockData.js'
 
 export function Header({
+  showControls,
   project,
   team,
   timeRange,
@@ -25,65 +26,69 @@ export function Header({
         <h1>Agentic SDLC Control Tower</h1>
       </div>
 
-      <div className="ct-filters" role="group" aria-label="Dashboard filters">
-        <label className="ct-select-wrap">
-          <span className="sr-only">Project filter</span>
-          <select value={project} onChange={(e) => onProjectChange(e.target.value)}>
-            {PROJECTS.map((item) => (
-              <option key={item} value={item}>
-                Project: {item}
-              </option>
-            ))}
-          </select>
-        </label>
+      {showControls && (
+        <>
+          <div className="ct-filters" role="group" aria-label="Dashboard filters">
+            <label className="ct-select-wrap">
+              <span className="sr-only">Project filter</span>
+              <select value={project} onChange={(e) => onProjectChange(e.target.value)}>
+                {PROJECTS.map((item) => (
+                  <option key={item} value={item}>
+                    Project: {item}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <label className="ct-select-wrap">
-          <span className="sr-only">Team filter</span>
-          <select value={team} onChange={(e) => onTeamChange(e.target.value)}>
-            {TEAMS.map((item) => (
-              <option key={item} value={item}>
-                Team: {item}
-              </option>
-            ))}
-          </select>
-        </label>
+            <label className="ct-select-wrap">
+              <span className="sr-only">Team filter</span>
+              <select value={team} onChange={(e) => onTeamChange(e.target.value)}>
+                {TEAMS.map((item) => (
+                  <option key={item} value={item}>
+                    Team: {item}
+                  </option>
+                ))}
+              </select>
+            </label>
 
-        <label className="ct-select-wrap">
-          <span className="sr-only">Time range filter</span>
-          <select value={timeRange} onChange={(e) => onTimeRangeChange(e.target.value)}>
-            {TIME_RANGES.map((item) => (
-              <option key={item} value={item}>
-                {item}
-              </option>
-            ))}
-          </select>
-        </label>
-      </div>
+            <label className="ct-select-wrap">
+              <span className="sr-only">Time range filter</span>
+              <select value={timeRange} onChange={(e) => onTimeRangeChange(e.target.value)}>
+                {TIME_RANGES.map((item) => (
+                  <option key={item} value={item}>
+                    {item}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
 
-      <div className="ct-header-actions">
-        <span className="ct-sample-tag">Simulated agents</span>
-        <span
-          className={`ct-status-pill ${autonomyEnabled ? 'is-on' : 'is-paused'}`}
-          role="status"
-          aria-live="polite"
-        >
-          <span className="ct-dot" aria-hidden="true" />
-          {autonomyEnabled ? 'Autonomy ON' : 'Autonomy PAUSED'}
-        </span>
-        <button
-          type="button"
-          className={`ct-kill-btn ${autonomyEnabled ? 'is-pause' : 'is-resume'}`}
-          onClick={onToggleAutonomy}
-        >
-          {autonomyEnabled ? '■ Pause all' : '▶ Resume all'}
-        </button>
-        <button type="button" className="ct-reset-btn" onClick={onClear}>
-          Clear board
-        </button>
-        <button type="button" className="ct-new-btn" onClick={onNewIssue}>
-          + New issue
-        </button>
-      </div>
+          <div className="ct-header-actions">
+            <span className="ct-sample-tag">Simulated agents</span>
+            <span
+              className={`ct-status-pill ${autonomyEnabled ? 'is-on' : 'is-paused'}`}
+              role="status"
+              aria-live="polite"
+            >
+              <span className="ct-dot" aria-hidden="true" />
+              {autonomyEnabled ? 'Autonomy ON' : 'Autonomy PAUSED'}
+            </span>
+            <button
+              type="button"
+              className={`ct-kill-btn ${autonomyEnabled ? 'is-pause' : 'is-resume'}`}
+              onClick={onToggleAutonomy}
+            >
+              {autonomyEnabled ? '■ Pause all' : '▶ Resume all'}
+            </button>
+            <button type="button" className="ct-reset-btn" onClick={onClear}>
+              Clear board
+            </button>
+            <button type="button" className="ct-new-btn" onClick={onNewIssue}>
+              + New issue
+            </button>
+          </div>
+        </>
+      )}
     </header>
   )
 }

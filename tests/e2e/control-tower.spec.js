@@ -1,8 +1,13 @@
 import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
+async function openSimulation(page) {
+  // Opens the tab directly, so the Website tab does not call the real GitHub.
+  await page.goto('/#control-tower')
+}
+
 async function openSample(page) {
-  await page.goto('/')
+  await openSimulation(page)
   await page.getByRole('button', { name: 'Load sample data' }).click()
 }
 
@@ -117,7 +122,7 @@ test.describe('Agentic SDLC Control Tower (Stage 3 Preview Gate)', () => {
 
   test('takes a new issue from creation to done with no further clicks', async ({ page }) => {
     await page.clock.install()
-    await page.goto('/')
+    await openSimulation(page)
     expect((await new AxeBuilder({ page }).analyze()).violations).toEqual([])
 
     await page.getByRole('button', { name: '+ New issue' }).click()

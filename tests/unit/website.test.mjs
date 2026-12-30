@@ -21,6 +21,14 @@ describe('website', () => {
     assert.doesNotMatch(config, /^ *base =/m)
   })
 
+  it('forwards the hidden developer address to the dashboard, and links to it nowhere', () => {
+    const config = fs.readFileSync(new URL('../netlify.toml', SITE), 'utf8')
+    const dashboard = config.match(/from = "\/developer"\n +to = "(https:\/\/[\w.-]+)\/"/)[1]
+    assert.notEqual(new URL(dashboard).host, 'slow-puncture-cycles-demo.netlify.app', 'must be a separate site')
+    assert.ok(config.includes(`frame-ancestors ${dashboard} `))
+    for (const { file, html } of pages) assert.doesNotMatch(html, /\/developer|slow-puncture-cycles-dashboard/, file)
+  })
+
   it('gives every page a language, title, description and one main heading', () => {
     for (const { file, html } of pages) {
       assert.match(html, /<html lang="\w+/, file)

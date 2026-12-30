@@ -17,7 +17,14 @@ npm run website     # then open http://localhost:5174
 
 `netlify.toml` tells Netlify to publish only `website/`. To publish by hand, run `netlify deploy --prod --no-build --dir website`.
 
-**Publish automatically** (once): in the Netlify project, open Project configuration → Build & deploy → Link repository, and choose this repository and the `main` branch. Keep the settings it reads from `netlify.toml`. After that, every merge updates the live site, and every pull request gets its own preview link.
+**Publish automatically** (once): `.github/workflows/website-deploy.yml` uploads every merge to the live site, and every pull request to its own preview, `https://pr-<number>--slow-puncture-cycles-demo.netlify.app`. It needs the repository secret `NETLIFY_AUTH_TOKEN`: a token from <https://app.netlify.com/user/applications#personal-access-tokens>. The token can change every site in the Netlify account, so give it an expiry date. Netlify's own builds are off, because its free plan refuses the AI's commits in a private repository.
+
+## This Repository Is Private
+
+- The live website, its previews and the dashboard page are still public web pages. The dashboard shows nothing about the project without a GitHub token.
+- GitHub's free plan does not enforce rules on `main` for private repositories. The dashboard refuses to publish until the required checks pass; the merge button on GitHub does not.
+- Dependency Review and the container release (`release.yml`) are skipped, because they need a public repository. Trivy still checks the dependencies.
+- GitHub Actions minutes are limited for private repositories. See Settings → Billing for what is left.
 
 # Agentic SDLC Control Tower
 
@@ -43,21 +50,21 @@ npm install
 npm run dev     # then open http://localhost:5173
 ```
 
-1. The board starts empty. Click **+ New issue**, write what you want done, and press **Create and start agents**.
+1. Open the **Simulation** tab. The board starts empty. Click **+ New issue**, write what you want done, and press **Create and start agents**.
 2. The ticket opens and shows all 10 agents working one after another. It is released in about a minute.
 3. Create an issue about a **database migration**. It is risky (T2), so it waits under **Needs attention** until you click **Approve (T2)**, once for the plan and once for the release.
 4. **Pause all** stops every agent. **Clear board** starts again. On an empty board, **Load sample data** shows a busy team.
 
 ## The Real AI Coder on GitHub
 
-Write what you want in a GitHub issue, and a free OpenRouter model changes the website. The code is in `scripts/ai-coder/` and runs from `.github/workflows/ai-coder.yml`. The dashboard is still a simulation and does not show this work.
+Write what you want in a GitHub issue, and a free OpenRouter model changes the website. The code is in `scripts/ai-coder/` and runs from `.github/workflows/ai-coder.yml`. You can do all of this from the dashboard's **Website** tab; see below.
 
 **Set up once** (repository admin):
 
 1. In Settings → Secrets and variables → Actions, add the secret `OPENROUTER_API_KEY`: a key from <https://openrouter.ai/settings/keys>. No payment is needed.
-2. In Settings → Rules → Rulesets, protect `main`: require a pull request and require the checks to pass.
+2. Add the secret `NETLIFY_AUTH_TOKEN`, as described under The Website.
 
-**Use it:**
+**Use it on GitHub:**
 
 1. Issues → New issue → **AI task**. Keep `/ai` as the first line and write the website change below it.
 2. The AI replies on the issue. When it is done, click **Create the pull request** in the reply.
@@ -74,6 +81,22 @@ Write what you want in a GitHub issue, and a free OpenRouter model changes the w
 - Free models make mistakes. Check the preview before merging.
 - The issue text and the website files go to OpenRouter and the model's provider. Do not put secrets in issues.
 
+## Control the Website From the Dashboard
+
+Developers open <https://slow-puncture-cycles-demo.netlify.app/developer>, or run `npm run dev` and open <http://localhost:5173>. No page links to the address, but do not rely on it being secret. What protects the website is the GitHub token: without one, the dashboard shows only the live website.
+
+The address forwards to a separate Netlify site, so that code on the website can never read the token. After changing the dashboard, publish it with `npm run dashboard:publish`.
+
+The **Website** tab works with the real repository:
+
+1. Select **Connect GitHub** once and follow the steps to create a token for this repository only. It stays in your browser.
+2. **New website task** starts the AI. The list shows its progress and refreshes every 20 seconds.
+3. **Create preview** opens the pull request and starts the checks and the Netlify preview.
+4. Look at the preview, the checks and the changed files. **Ask the AI for a change** if needed.
+5. **Publish to website** merges it. This is possible only when every required check passed on the exact version shown and it is up to date with `main`. **Discard** closes it.
+
+**Update** and **Run checks and preview** appear when a change is behind `main` or its newest version has not been checked.
+
 ## Local Commands
 
 ```bash
@@ -84,7 +107,7 @@ npm run test         # Node 22 unit tests (controlTower, towerState, inputGuard,
 
 ## How the Dashboard Behaves
 
-The data is simulated; no real agents, Jira, Slack or cluster are connected.
+This is about the **Simulation** tab. Its data is made up; no real agents, Jira, Slack or cluster are connected.
 
 - **Live flow:** while autonomy is on, one ticket takes a step every 2 seconds (4 on the sample board), following the same rules as `policy/sdlc_governance.rego`. **Pause all** stops every step.
 - **Tier 2 tickets** wait for a person twice: once to approve the plan and once to approve the release.

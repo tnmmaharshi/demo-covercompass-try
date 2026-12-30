@@ -1,0 +1,13 @@
+# The dashboard's own Netlify site, separate from the website, so that code on the website can
+# never read the GitHub token kept in the dashboard. Publish it with: npm run dashboard:publish
+[build]
+  publish = "dist"
+
+[[headers]]
+  for = "/*"
+  [headers.values]
+    X-Robots-Tag = "noindex, nofollow"
+    X-Content-Type-Options = "nosniff"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "geolocation=(), microphone=(), camera=()"
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self' https://api.github.com; frame-src https://*.netlify.app; frame-ancestors 'none'; base-uri 'self'; form-action 'self'"
