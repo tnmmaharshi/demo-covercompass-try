@@ -17,8 +17,9 @@ rules:
     languages: [javascript, typescript]
     severity: WARNING
     message: Links using target="_blank" should include rel="noopener noreferrer".
-    pattern: <a target="_blank" ...>...</a>
-    pattern-not: <a ... rel="noopener noreferrer" ...>...</a>
+    patterns:
+      - pattern: <a ... target="_blank" ...>...</a>
+      - pattern-not: <a ... rel="noopener noreferrer" ...>...</a>
 
   - id: require-sha-pinned-github-action
     languages: [yaml]
