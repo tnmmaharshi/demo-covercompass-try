@@ -5,6 +5,7 @@ import { ArchitectureAgentsView } from './components/ArchitectureAgentsView.jsx'
 import { FlowBoard } from './components/FlowBoard.jsx'
 import { Header } from './components/Header.jsx'
 import { KpiStrip } from './components/KpiStrip.jsx'
+import { LiveBoardView } from './components/LiveBoardView.jsx'
 import { NewIssueDialog } from './components/NewIssueDialog.jsx'
 import { PipelineView } from './components/PipelineView.jsx'
 import { SpendTable } from './components/SpendTable.jsx'
@@ -30,13 +31,15 @@ import {
   saveState,
   towerReducer,
 } from './lib/towerState.js'
+import { useWebsiteTasks } from './lib/useWebsiteTasks.js'
 import './App.css'
 
 const TABS = [
   { id: 'website', label: 'Website' },
-  { id: 'control-tower', label: 'Simulation' },
+  { id: 'live-board', label: 'Live board' },
   { id: 'pipeline-gates', label: 'Pipeline & Gates' },
   { id: 'agents-security', label: 'Agents & Security' },
+  { id: 'simulation', label: 'Demo' },
 ]
 
 const EMPTY_STATE = createInitialState()
@@ -69,6 +72,12 @@ function App() {
     loadState(getStorage(), initial),
   )
   const { tickets, events, autonomyEnabled, sample } = state
+  const site = useWebsiteTasks()
+
+  const openTask = (key) => {
+    site.setSelectedKey(key)
+    setActiveTab('website')
+  }
 
   // The address keeps the tab, so a refresh stays where you were.
   useEffect(() => window.history.replaceState(null, '', `#${activeTab}`), [activeTab])
@@ -140,7 +149,7 @@ function App() {
     setIsCreating(false)
     setProject('All')
     setTeam('All')
-    setActiveTab('control-tower')
+    setActiveTab('simulation')
     setSelectedTicketId(nextIssueId(state))
     dispatch({ type: 'create', ...issue, at })
   }
@@ -148,7 +157,7 @@ function App() {
   return (
     <div className="ct-shell">
       <Header
-        showControls={activeTab === 'control-tower'}
+        showControls={activeTab === 'simulation'}
         project={project}
         team={team}
         timeRange={timeRange}
@@ -193,8 +202,9 @@ function App() {
           role="tabpanel"
           aria-labelledby={`tab-${activeTab}`}
         >
-        {activeTab === 'website' && <WebsiteView />}
-        {activeTab === 'control-tower' && (
+        {activeTab === 'website' && <WebsiteView site={site} />}
+        {activeTab === 'live-board' && <LiveBoardView site={site} onOpenTask={openTask} />}
+        {activeTab === 'simulation' && (
           <>
             <KpiStrip
               summary={computeInFlightSummary(filteredTickets)}

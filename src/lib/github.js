@@ -79,9 +79,10 @@ export function createGitHub({ token, fetch = (...args) => globalThis.fetch(...a
 
   return {
     async loadTasks(now = Date.now()) {
-      const [issues, pulls] = await Promise.all([
+      const [issues, pulls, { workflow_runs: runs }] = await Promise.all([
         get('/issues?state=open&per_page=30'),
         get('/pulls?state=all&sort=updated&direction=desc&per_page=50'),
+        get('/actions/runs?per_page=100'),
       ])
       const openPulls = pulls.filter((pull) => pull.state === 'open')
       const openIssues = issues.filter((issue) => !issue.pull_request)
@@ -96,7 +97,7 @@ export function createGitHub({ token, fetch = (...args) => globalThis.fetch(...a
           openIssues.map(async (issue) => ({ issue, comments: issue.comments ? await comments(issue.number) : [] })),
         ),
       ])
-      return buildTasks({ pullData, issueData, pulls, now })
+      return { ...buildTasks({ pullData, issueData, pulls, now }), issues: openIssues, pulls, runs }
     },
 
     async loadPull(number, sha) {

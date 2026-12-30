@@ -48,4 +48,4 @@ jobs:
             exit 1
           fi
           if [ -n "$PR_NUMBER" ]; then target=(--alias "pr-$PR_NUMBER"); else target=(--prod); fi
-          npx --yes netlify-cli@26.2.0 deploy --no-build --dir website --site "$NETLIFY_SITE_ID" "${target[@]}"
+          npx --yes --ignore-scripts netlify-cli@26.2.0 deploy --no-build --dir website --site "$NETLIFY_SITE_ID" "${target[@]}"
