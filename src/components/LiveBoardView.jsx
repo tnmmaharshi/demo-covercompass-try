@@ -1,11 +1,12 @@
 import { useMemo } from 'react'
 import { REPO } from '../lib/github.js'
+import { workKey } from '../lib/history.js'
 import { buildLiveBoard } from '../lib/liveBoard.js'
 import { ActivityPanel } from './ActivityPanel.jsx'
 import { GitHubBar } from './GitHubBar.jsx'
 import { StatusBadge } from './StatusBadge.jsx'
 
-export function LiveBoardView({ site, onOpenTask }) {
+export function LiveBoardView({ site, onOpenTask, onOpenHistory }) {
   const { token, data, loadError } = site
   const board = useMemo(() => data && buildLiveBoard(data), [data])
 
@@ -56,10 +57,10 @@ export function LiveBoardView({ site, onOpenTask }) {
                     {column.tasks.length === 0 && <div className="ct-col-empty">No tasks</div>}
                     {column.tasks.map((task) =>
                       column.id === 'published' ? (
-                        <a key={task.key} className="ct-ticket-card" href={task.url} target="_blank" rel="noopener noreferrer">
+                        <button key={task.key} type="button" className="ct-ticket-card" onClick={() => onOpenHistory(workKey(task.pull))}>
                           <span className="ct-ticket-id">#{task.number}</span>
                           <span className="ct-live-title">{task.title}</span>
-                        </a>
+                        </button>
                       ) : (
                         <button key={task.key} type="button" className="ct-ticket-card" onClick={() => onOpenTask(task.key)}>
                           <span className="ct-ticket-id">#{task.number}</span>

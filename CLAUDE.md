@@ -15,7 +15,7 @@ Two separate parts. `README.md` describes the layout.
 
 ## Dashboard
 
-- The **Website** and **Live board** tabs are real: `src/lib/github.js` reads and changes this repository through the GitHub API, and `src/lib/liveBoard.js` turns the answers into the board. Never show made-up data there. The **Demo** tab is a simulation. Browser tests must fake `api.github.com`.
+- The **Website**, **Live board** and **History** tabs are real: `src/lib/github.js` reads and changes this repository through the GitHub API, and `src/lib/liveBoard.js` and `src/lib/history.js` turn the answers into what they show. Never show made-up data there. The **Demo** tab is a simulation. Browser tests must fake `api.github.com`.
 - The demo's ticket rules live in `src/lib/controlTower.js`, state in `src/lib/towerState.js`, sample data in `src/data/`. Keep logic there and out of the components.
 - Add or update a test in `tests/unit/` for every behaviour change, and in `tests/e2e/` for a new user flow.
 

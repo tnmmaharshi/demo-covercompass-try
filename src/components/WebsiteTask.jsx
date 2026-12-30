@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { previewUrl } from '../lib/github.js'
+import { ChangedFiles } from './ChangedFiles.jsx'
 import { SitePreview } from './SitePreview.jsx'
 
 const CHECK_LABEL = { passed: 'Passed', failed: 'Failed', running: 'Running', missing: 'Not started' }
@@ -46,13 +47,13 @@ export function WebsiteTask({ task, badge, github, busy, run, onSelect }) {
   const publish = () => {
     const where = task.isWebsite ? 'This puts it on the live website.' : 'This changes the project code on main.'
     if (window.confirm(`Publish “${task.title}”? ${where}`)) {
-      const done = task.isWebsite ? 'Published. The live website updates in about a minute.' : 'Merged into main.'
+      const done = task.isWebsite ? 'Published. The live website updates in about a minute. The task is now in History.' : 'Merged into main. It is now in History.'
       run((api) => api.publish(number, sha), done)
     }
   }
   const discard = () => {
     if (!window.confirm(`Discard “${task.title}”? It will not be published. You can reopen it on GitHub.`)) return
-    run((api) => (pull ? api.closePull(number) : api.closeIssue(task.number)), 'Discarded.')
+    run((api) => (pull ? api.closePull(number) : api.closeIssue(task.number)), 'Discarded. It is now in History.')
   }
 
   let next = task.note
@@ -161,35 +162,7 @@ export function WebsiteTask({ task, badge, github, busy, run, onSelect }) {
           </ul>
         </details>
       )}
-      {fresh && (
-        <details>
-          <summary>
-            Changed files: {fresh.files.length}
-          </summary>
-          {fresh.files.map((file) => (
-            <div key={file.filename} className="ct-web-file">
-              <h3>
-                {file.filename}{' '}
-                <small>
-                  {file.additions} added, {file.deletions} removed
-                </small>
-              </h3>
-              {file.patch ? (
-                <pre tabIndex={0} aria-label={`Changes in ${file.filename}`}>
-                  {file.patch.split('\n').map((line, index) => (
-                    <span key={index} className={{ '+': 'is-added', '-': 'is-removed' }[line[0]]}>
-                      {line}
-                      {'\n'}
-                    </span>
-                  ))}
-                </pre>
-              ) : (
-                <p>This file is too large or not text. Open it on GitHub.</p>
-              )}
-            </div>
-          ))}
-        </details>
-      )}
+      {fresh && <ChangedFiles files={fresh.files} />}
     </section>
   )
 }
