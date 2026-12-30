@@ -19,7 +19,9 @@ npm run website     # then open http://localhost:5174
 
 **Publish automatically** (once): `.github/workflows/website-deploy.yml` uploads every merge to the live site, and every pull request to its own preview, `https://pr-<number>--slow-puncture-cycles-demo.netlify.app`. It needs the repository secret `NETLIFY_AUTH_TOKEN`: a token from <https://app.netlify.com/user/applications#personal-access-tokens>. The token can change every site in the Netlify account, so give it an expiry date. Netlify's own builds are off, because its free plan refuses the AI's commits in a private repository.
 
-## This Repository Is Private
+## If the Repository Is Private
+
+Everything works with a private or a public repository. While it is private:
 
 - The live website, its previews and the dashboard page are still public web pages. The dashboard shows nothing about the project without a GitHub token.
 - GitHub's free plan does not enforce rules on `main` for private repositories. The dashboard refuses to publish until the required checks pass; the merge button on GitHub does not.
@@ -50,7 +52,7 @@ npm install
 npm run dev     # then open http://localhost:5173
 ```
 
-1. Open the **Simulation** tab. The board starts empty. Click **+ New issue**, write what you want done, and press **Create and start agents**.
+1. Open the **Demo** tab. Nothing in it is real. The board starts empty. Click **+ New issue**, write what you want done, and press **Create and start agents**.
 2. The ticket opens and shows all 10 agents working one after another. It is released in about a minute.
 3. Create an issue about a **database migration**. It is risky (T2), so it waits under **Needs attention** until you click **Approve (T2)**, once for the plan and once for the release.
 4. **Pause all** stops every agent. **Clear board** starts again. On an empty board, **Load sample data** shows a busy team.
@@ -77,7 +79,7 @@ Write what you want in a GitHub issue, and a free OpenRouter model changes the w
 **Limits of the free setup:**
 
 - A free OpenRouter account allows 50 requests a day and 20 a minute, and failed requests count. A task usually needs 1 to 3.
-- Free models are often busy, so it tries several. The list is in `scripts/ai-coder/openrouter.mjs`. To try another one first, set the repository variable `AI_MODEL`: <https://openrouter.ai/collections/free-models>.
+- Free models are often busy, so it tries several, and tries the busy ones again after one and three more minutes. The list is in `scripts/ai-coder/openrouter.mjs`. To try another one first, set the repository variable `AI_MODEL`: <https://openrouter.ai/collections/free-models>.
 - Free models make mistakes. Check the preview before merging.
 - The issue text and the website files go to OpenRouter and the model's provider. Do not put secrets in issues.
 
@@ -85,7 +87,7 @@ Write what you want in a GitHub issue, and a free OpenRouter model changes the w
 
 Developers open <https://slow-puncture-cycles-demo.netlify.app/developer>, or run `npm run dev` and open <http://localhost:5173>. No page links to the address, but do not rely on it being secret. What protects the website is the GitHub token: without one, the dashboard shows only the live website.
 
-The address forwards to a separate Netlify site, so that code on the website can never read the token. After changing the dashboard, publish it with `npm run dashboard:publish`.
+The address forwards to a separate Netlify site, so that code on the website can never read the token. `.github/workflows/dashboard-deploy.yml` publishes the dashboard after every merge that changes it. To publish by hand, run `npm run dashboard:publish`.
 
 The **Website** tab works with the real repository:
 
@@ -94,6 +96,8 @@ The **Website** tab works with the real repository:
 3. **Create preview** opens the pull request and starts the checks and the Netlify preview.
 4. Look at the preview, the checks and the changed files. **Ask the AI for a change** if needed.
 5. **Publish to website** merges it. This is possible only when every required check passed on the exact version shown and it is up to date with `main`. **Discard** closes it.
+
+The **Live board** tab shows the same tasks by stage, with the newest result of every workflow, recent activity and what needs you. Select a task to open it. All of it comes from GitHub.
 
 **Update** and **Run checks and preview** appear when a change is behind `main` or its newest version has not been checked.
 
@@ -107,7 +111,7 @@ npm run test         # Node 22 unit tests (controlTower, towerState, inputGuard,
 
 ## How the Dashboard Behaves
 
-This is about the **Simulation** tab. Its data is made up; no real agents, Jira, Slack or cluster are connected.
+This is about the **Demo** tab. Its data is made up; no real agents, Jira, Slack or cluster are connected.
 
 - **Live flow:** while autonomy is on, one ticket takes a step every 2 seconds (4 on the sample board), following the same rules as `policy/sdlc_governance.rego`. **Pause all** stops every step.
 - **Tier 2 tickets** wait for a person twice: once to approve the plan and once to approve the release.

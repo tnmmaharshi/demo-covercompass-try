@@ -31,10 +31,19 @@ describe('OpenRouter client', () => {
     assert.deepEqual(await ask([fail(429, 'busy'), ok(''), cutOff, ok('hi')]), { model: FREE_MODELS[3], text: 'hi' })
   })
 
-  it('tries the list a second time before giving up', async () => {
+  it('waits longer each time for busy models, and gives up after three rounds', async () => {
     const busy = FREE_MODELS.map(() => fail(429, 'busy for user_abc123'))
-    assert.equal((await ask([...busy, ok('hi')])).model, FREE_MODELS[0])
-    await assert.rejects(ask([...busy, ...busy]), (e) => /Try again later/.test(e.message) && !e.message.includes('abc123'))
+    const pauses = []
+    const pause = async (ms) => pauses.push(ms)
+    assert.equal((await ask([...busy, ...busy, ok('hi')], { pause })).model, FREE_MODELS[0])
+    assert.deepEqual(pauses, [60_000, 180_000])
+    await assert.rejects(ask([...busy, ...busy, ...busy]), (e) => /Try again later/.test(e.message) && !e.message.includes('abc123'))
+  })
+
+  it('asks again only the models that were busy', async () => {
+    const answers = FREE_MODELS.map((_, index) => (index === 1 ? fail(429, 'busy') : ok('')))
+    assert.equal((await ask([...answers, ok('hi')])).model, FREE_MODELS[1])
+    await assert.rejects(ask(FREE_MODELS.map(() => ok(''))), /No free model answered.*empty answer/)
   })
 
   it('explains problems that only a person can fix, without showing the key', async () => {

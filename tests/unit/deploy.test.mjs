@@ -23,6 +23,13 @@ describe('deployment config', () => {
     assert.equal(embedded.replace(/^ {4}/gm, ''), read('perf/smoke.js'))
   })
 
+  it('publishes the dashboard to the same Netlify site from GitHub as by hand', () => {
+    const site = /--site ([\w-]+)/
+    const workflow = read('.github/workflows/dashboard-deploy.yml')
+    assert.equal(workflow.match(site)[1], read('package.json').match(site)[1])
+    assert.doesNotMatch(workflow, /pull_request/)
+  })
+
   it('logs requests in the format the metrics exporter parses', () => {
     const logged = read('nginx.conf').match(/log_format metrics '(.+)';/)[1]
     const parsed = read('deploy/k8s/metrics-config.yaml').match(/format: "(.+)"/)[1]

@@ -1,0 +1,52 @@
+name: Dashboard
+
+# Uploads the dashboard to its own Netlify site after every merge that changes it.
+on:
+  push:
+    branches: [main]
+    paths:
+      - src/**
+      - public/**
+      - index.html
+      - vite.config.js
+      - package.json
+      - package-lock.json
+      - deploy/dashboard/**
+      - .github/workflows/dashboard-deploy.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: dashboard
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Publish Dashboard
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Setup Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+
+      - name: Build
+        run: |
+          npm ci --ignore-scripts
+          npm run dashboard:build
+
+      - name: Upload to Netlify
+        # The folder has its own netlify.toml with the dashboard's security headers.
+        working-directory: deploy/dashboard
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: npx --yes netlify-cli@26.2.0 deploy --prod --no-build --dir dist --site ea69c32c-3b0c-4bf1-a814-b0f24da74cfd

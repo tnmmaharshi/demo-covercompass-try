@@ -4,7 +4,12 @@ export const FREE_MODELS = [
   'prime-intellect/intellect-4:free',
   'nvidia/nemotron-3.5-super-vl:free',
   'google/gemma-4-31b-it:free',
+  'nvidia/nemotron-3-ultra-550b-a55b:free',
+  'recursive/flint-v1.1:free',
 ]
+
+// Busy models usually answer again within minutes. Pauses before the second and third round.
+const PAUSES = [60_000, 180_000]
 
 const SECRET = 'the GitHub secret OPENROUTER_API_KEY'
 const wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
@@ -18,8 +23,8 @@ const describeError = (error = {}) =>
     .slice(0, 250)
 
 /**
- * Sends the conversation to the first free model that answers. Busy models are skipped, and the
- * list is tried twice. Throws an error that says what to fix.
+ * Sends the conversation to the first free model that answers. Models that are only busy are tried
+ * again after a pause. Throws an error that says what to fix.
  */
 export async function askFreeModel({ key, preferred, messages, fetch = globalThis.fetch, pause = wait, log = () => {} }) {
   if (!key) throw new Error(`${SECRET} is missing. Create a key at https://openrouter.ai/settings/keys and add it.`)
@@ -28,11 +33,12 @@ export async function askFreeModel({ key, preferred, messages, fetch = globalThi
   }
 
   const models = [...new Set([preferred, ...FREE_MODELS].filter(Boolean))]
-  let problems = []
-  for (let round = 0; round < 2; round++) {
-    if (round > 0) await pause(60_000)
-    problems = []
-    for (const model of models) {
+  const problems = new Map()
+  let waiting = models
+  for (let round = 0; round <= PAUSES.length && waiting.length > 0; round++) {
+    if (round > 0) await pause(PAUSES[round - 1])
+    const busy = []
+    for (const model of waiting) {
       let status
       let problem
       try {
@@ -57,12 +63,14 @@ export async function askFreeModel({ key, preferred, messages, fetch = globalThi
       if (/free-models-per-day/i.test(problem)) {
         throw new Error("Today's free OpenRouter requests are used up. Try again after midnight UTC.")
       }
-      problems.push(`${model}: ${problem}`)
+      problems.set(model, `${model}: ${problem}`)
+      if (status === 429 || status >= 500) busy.push(model)
     }
-    // A privacy setting blocks every model until a person changes it, so a second round is wasted.
-    if (problems.every((problem) => /data policy|privacy/i.test(problem))) {
+    waiting = busy
+    // A privacy setting blocks every model until a person changes it, so another round is wasted.
+    if ([...problems.values()].every((problem) => /data policy|privacy/i.test(problem))) {
       throw new Error('OpenRouter blocks free models for this account. Allow them at https://openrouter.ai/settings/privacy.')
     }
   }
-  throw new Error(`No free model answered; they may be busy. Try again later. (${problems.join(' | ')})`)
+  throw new Error(`No free model answered; they may be busy. Try again later. (${[...problems.values()].join(' | ')})`)
 }

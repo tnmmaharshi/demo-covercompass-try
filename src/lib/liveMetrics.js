@@ -6,14 +6,14 @@ const RANGE_DAYS = { 'Last 7 days': 7, 'Last 30 days': 30, 'Last 90 days': 90 }
 const COST_PER_TOKEN = 1416 / 252_000_000
 const LOOP_BUCKETS = ['1', '2', '3', '4', '5', '6', '7', '8+']
 
-function median(values) {
+export function median(values) {
   if (values.length === 0) return null
   const sorted = [...values].sort((a, b) => a - b)
   const middle = Math.floor(sorted.length / 2)
   return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2
 }
 
-function formatDuration(ms) {
+export function formatDuration(ms) {
   if (ms === null) return '–'
   if (ms < 60_000) return `${Math.round(ms / 1000)} s`
   if (ms < 3_600_000) return `${(ms / 60_000).toFixed(1)} min`

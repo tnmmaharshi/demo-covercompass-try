@@ -15,6 +15,7 @@ async function fakeGitHub(page) {
     checks: CHECKS,
     issues: [{ number: 5, title: 'Add a form', html_url: 'https://github.com/x', updated_at: at(), created_at: at(), body: '/ai\n\nAdd a form', comments: 1 }],
     pulls: [],
+    runs: [{ id: 9, path: '.github/workflows/ai-coder.yml', event: 'issues', head_branch: 'main', display_title: 'Add a form', status: 'completed', conclusion: 'success', updated_at: at(), html_url: 'https://github.com/x' }],
     comments: { 5: [{ user: { login: 'github-actions[bot]' }, created_at: at(), body: `**Done.** Added a form.\n\n[Create](https://github.com/o/r/compare/main...${BRANCH}?expand=1)` }] },
   }
   await page.route(/netlify\.app/, (route) =>
@@ -54,6 +55,7 @@ async function fakeGitHub(page) {
     if (path.includes('/files')) return reply([{ filename: 'website/index.html', additions: 1, deletions: 1, patch: '@@ -1 +1 @@\n-old\n+new' }])
     if (path.startsWith('/pulls/')) return reply(state.pulls[0])
     if (path.startsWith('/compare/')) return reply({ behind_by: state.behind })
+    if (path.startsWith('/actions/runs?per_page')) return reply({ workflow_runs: state.runs })
     if (path.startsWith('/actions/runs?')) return reply({ workflow_runs: [{ id: 1, workflow_id: 1, run_attempt: 1, status: 'completed' }] })
     return reply({ jobs: state.checks.map((name, id) => ({ id, name, status: 'completed', conclusion: 'success', html_url: 'https://github.com/x' })) })
   })
@@ -76,7 +78,7 @@ test('shows only the live website before GitHub is connected', async ({ page }) 
   const github = await fakeGitHub(page)
   await page.goto('/')
   await expect(page.frameLocator('iframe[title="Live website"]').getByRole('heading', { name: 'Preview page' })).toBeVisible()
-  await expect(page.getByText('The project is private.')).toBeVisible()
+  await expect(page.getByText('Connect GitHub to see the tasks')).toBeVisible()
   await expect(page.getByRole('button', { name: /Add a form/ })).toHaveCount(0)
   await expectAccessible(page)
 
@@ -145,6 +147,36 @@ test('blocks publishing until the change is up to date and checked', async ({ pa
   await page.getByRole('button', { name: /Add a form Ready to publish/ }).click()
   await expect(page.getByRole('button', { name: 'Update', exact: true })).toBeVisible()
   await expect(page.getByRole('button', { name: 'Publish to website' })).toBeDisabled()
+})
+
+test('live board shows the same real tasks and follows a new one', async ({ page }) => {
+  const github = await fakeGitHub(page)
+  await page.goto('/#live-board')
+  await expectAccessible(page)
+  await connect(page)
+
+  const column = (name) => page.locator('.ct-column').filter({ has: page.getByRole('heading', { name, exact: true }) })
+  await expect(column('Preview').getByRole('button', { name: /#5 Add a form/ })).toBeVisible()
+  await expect(page.getByRole('listitem').filter({ hasText: 'AI coder' }).first()).toContainText('Passed')
+  await expect(page.getByLabel('Activity entries')).toContainText('finished “Add a form”')
+
+  await page.getByRole('button', { name: 'New website task' }).click()
+  await page.getByLabel('What should change?').fill('Blue button')
+  await page.getByRole('button', { name: 'Start the AI' }).click()
+  await expect(column('AI building').getByRole('button', { name: /#6 Blue button/ })).toBeVisible()
+
+  github.comments[6] = [{ user: { login: 'github-actions[bot]' }, created_at: at(), body: '**This did not work.** No free model answered.' }]
+  github.issues.find((issue) => issue.number === 6).comments = 1
+  await page.getByRole('button', { name: 'Refresh' }).click()
+  await expect(column('Blocked').getByRole('button', { name: /#6 Blue button/ })).toBeVisible()
+  await expectAccessible(page)
+
+  await page.setViewportSize({ width: 360, height: 740 })
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth)).toBeLessThanOrEqual(360)
+
+  await column('Blocked').getByRole('button', { name: /#6 Blue button/ }).click()
+  await expect(page.getByRole('tab', { name: 'Website' })).toHaveAttribute('aria-selected', 'true')
+  await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })
 
 test('website tab fits a phone and forgets the token on disconnect', async ({ page }) => {

@@ -19,7 +19,7 @@ export function FlowBoard({
   return (
     <section className="ct-panel ct-flow-panel" aria-labelledby="flow-board-heading">
       <div className="ct-panel-head">
-        <h2 id="flow-board-heading">Live flow board</h2>
+        <h2 id="flow-board-heading">Demo flow board</h2>
         <span className="ct-panel-meta">
           {tickets.length} {tickets.length === 1 ? 'ticket' : 'tickets'} · loop counter shows used / budget
         </span>

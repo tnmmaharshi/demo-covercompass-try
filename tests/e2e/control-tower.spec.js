@@ -2,8 +2,7 @@ import { expect, test } from '@playwright/test'
 import AxeBuilder from '@axe-core/playwright'
 
 async function openSimulation(page) {
-  // Opens the tab directly, so the Website tab does not call the real GitHub.
-  await page.goto('/#control-tower')
+  await page.goto('/#simulation')
 }
 
 async function openSample(page) {
@@ -16,7 +15,7 @@ test.describe('Agentic SDLC Control Tower (Stage 3 Preview Gate)', () => {
     await openSample(page)
     await expect(page.getByRole('heading', { name: 'Agentic SDLC Control Tower' })).toBeVisible()
     await expect(page.getByText('Tickets in flight')).toBeVisible()
-    await expect(page.getByText('Live flow board')).toBeVisible()
+    await expect(page.getByText('Demo flow board')).toBeVisible()
 
     // Accessibility check (WCAG 2.1 A/AA)
     const accessibilityResults = await new AxeBuilder({ page }).analyze()
@@ -58,7 +57,7 @@ test.describe('Agentic SDLC Control Tower (Stage 3 Preview Gate)', () => {
   test('moves work on its own, and Pause all really stops it', async ({ page }) => {
     await page.clock.install()
     await openSample(page)
-    const live = page.getByRole('tab', { name: /^Live/ })
+    const live = page.getByRole('tab', { name: /^Live \(/ })
     await expect(live).toHaveText('Live (7)')
 
     await page.clock.runFor(8_000)
