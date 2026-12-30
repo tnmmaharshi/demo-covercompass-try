@@ -34,7 +34,7 @@ async function fakeGitHub(page) {
       return reply(issue)
     }
     if (request.method() === 'POST' && path === '/pulls') {
-      const pull = { number: 7, title: body.title, state: 'open', merged_at: null, mergeable: true, html_url: 'https://github.com/x', updated_at: at(), head: { ref: body.head, sha: 'abc' } }
+      const pull = { number: 7, title: body.title, state: 'open', merged_at: null, mergeable: true, html_url: 'https://github.com/x', updated_at: at(), created_at: at(), head: { ref: body.head, sha: 'abc' } }
       state.pulls.push(pull)
       return reply(pull)
     }
@@ -44,11 +44,12 @@ async function fakeGitHub(page) {
       return reply({})
     }
     if (path.endsWith('/merge')) {
-      Object.assign(state.pulls[0], { state: 'closed', merged_at: at() })
-      state.issues = []
+      Object.assign(state.pulls[0], { state: 'closed', merged_at: at(), closed_at: at() })
+      for (const issue of state.issues) Object.assign(issue, { state: 'closed', closed_at: at() })
       return reply({ merged: true })
     }
     if (request.method() !== 'GET') return reply({})
+    if (path.startsWith('/issues?state=open')) return reply(state.issues.filter((issue) => issue.state !== 'closed'))
     if (path.startsWith('/issues?')) return reply(state.issues)
     if (path.startsWith('/issues/')) return reply(state.comments[path.match(/\d+/)[0]] ?? [])
     if (path.startsWith('/pulls?')) return reply(state.pulls)
@@ -110,6 +111,18 @@ test('takes a finished task from preview to published', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Recently published' })).toBeVisible()
   expect(github.calls.map(([method, path]) => `${method} ${path}`)).toEqual(['POST /pulls', 'PUT /pulls/7/merge'])
   expect(github.calls[1][3]).toBe(`Bearer ${token}`)
+
+  // The finished task stays in the history, also after a reload.
+  await page.getByRole('button', { name: 'Add a form', exact: true }).click()
+  await page.reload()
+  await page.getByRole('button', { name: /Add a form Published/ }).click()
+  await expect(page.getByText('AI coder: Added a form.')).toBeVisible()
+  await expect(page.getByText('Pull request #7 was published.')).toBeVisible()
+  await page.getByText('Changed files in #7: 1').click()
+  await expect(page.getByText('+new')).toBeVisible()
+  await expectAccessible(page)
+  await page.setViewportSize({ width: 360, height: 740 })
+  expect(await page.locator('html').evaluate((html) => html.scrollWidth)).toBeLessThanOrEqual(360)
 })
 
 test('starts a new task and asks for a change', async ({ page }) => {

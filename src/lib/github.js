@@ -60,6 +60,17 @@ export function createGitHub({ token, fetch = (...args) => globalThis.fetch(...a
   }
   const get = (path) => request('GET', path)
 
+  // Reads a whole list, up to 1000 entries.
+  async function getAll(path) {
+    const all = []
+    for (let page = 1; page <= 10; page++) {
+      const part = await get(`${path}&per_page=100&page=${page}`)
+      all.push(...part)
+      if (part.length < 100) break
+    }
+    return all
+  }
+
   const comments = (number) => get(`/issues/${number}/comments?per_page=100`)
   // Personal tokens cannot read check results on a private repository, but they can read the jobs behind them.
   async function checkRuns(sha) {
@@ -98,6 +109,20 @@ export function createGitHub({ token, fetch = (...args) => globalThis.fetch(...a
         ),
       ])
       return { ...buildTasks({ pullData, issueData, pulls, now }), issues: openIssues, pulls, runs }
+    },
+
+    async loadHistory() {
+      const [issues, pulls] = await Promise.all([getAll('/issues?state=all'), getAll('/pulls?state=all')])
+      return { issues, pulls }
+    },
+
+    async loadHistoryDetails({ issueNumber, pulls }) {
+      const numbers = [issueNumber, ...pulls.map((pull) => pull.number)].filter(Boolean)
+      const [threads, files] = await Promise.all([
+        Promise.all(numbers.map(comments)),
+        Promise.all(pulls.map(async ({ number }) => ({ number, files: await get(`/pulls/${number}/files?per_page=100`) }))),
+      ])
+      return { comments: threads.flat(), files }
     },
 
     async loadPull(number, sha) {
@@ -231,7 +256,7 @@ export function buildTasks({ pullData, issueData, pulls, now }) {
     active: [...fromPulls, ...fromIssues].sort(newestFirst),
     published: pulls
       .filter((pull) => pull.merged_at && AI_BRANCH.test(pull.head.ref))
-      .map((pull) => ({ key: `pr-${pull.number}`, number: pull.number, title: pull.title, url: pull.html_url, updatedAt: pull.merged_at }))
+      .map((pull) => ({ key: `pr-${pull.number}`, number: pull.number, title: pull.title, url: pull.html_url, updatedAt: pull.merged_at, pull }))
       .sort(newestFirst)
       .slice(0, 5),
   }

@@ -4,6 +4,7 @@ import { AnalyticsRow } from './components/AnalyticsRow.jsx'
 import { ArchitectureAgentsView } from './components/ArchitectureAgentsView.jsx'
 import { FlowBoard } from './components/FlowBoard.jsx'
 import { Header } from './components/Header.jsx'
+import { HistoryView } from './components/HistoryView.jsx'
 import { KpiStrip } from './components/KpiStrip.jsx'
 import { LiveBoardView } from './components/LiveBoardView.jsx'
 import { NewIssueDialog } from './components/NewIssueDialog.jsx'
@@ -37,6 +38,7 @@ import './App.css'
 const TABS = [
   { id: 'website', label: 'Website' },
   { id: 'live-board', label: 'Live board' },
+  { id: 'history', label: 'History' },
   { id: 'pipeline-gates', label: 'Pipeline & Gates' },
   { id: 'agents-security', label: 'Agents & Security' },
   { id: 'simulation', label: 'Demo' },
@@ -73,10 +75,15 @@ function App() {
   )
   const { tickets, events, autonomyEnabled, sample } = state
   const site = useWebsiteTasks()
+  const [historyKey, setHistoryKey] = useState(null)
 
   const openTask = (key) => {
     site.setSelectedKey(key)
     setActiveTab('website')
+  }
+  const openHistory = (key) => {
+    setHistoryKey(key)
+    setActiveTab('history')
   }
 
   // The address keeps the tab, so a refresh stays where you were.
@@ -202,8 +209,11 @@ function App() {
           role="tabpanel"
           aria-labelledby={`tab-${activeTab}`}
         >
-        {activeTab === 'website' && <WebsiteView site={site} />}
-        {activeTab === 'live-board' && <LiveBoardView site={site} onOpenTask={openTask} />}
+        {activeTab === 'website' && <WebsiteView site={site} onOpenHistory={openHistory} />}
+        {activeTab === 'live-board' && <LiveBoardView site={site} onOpenTask={openTask} onOpenHistory={openHistory} />}
+        {activeTab === 'history' && (
+          <HistoryView site={site} selectedKey={historyKey} onSelect={setHistoryKey} />
+        )}
         {activeTab === 'simulation' && (
           <>
             <KpiStrip

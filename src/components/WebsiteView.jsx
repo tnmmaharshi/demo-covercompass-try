@@ -1,10 +1,11 @@
 import { LIVE_URL, REPO } from '../lib/github.js'
+import { workKey } from '../lib/history.js'
 import { GitHubBar } from './GitHubBar.jsx'
 import { SitePreview } from './SitePreview.jsx'
 import { StatusBadge } from './StatusBadge.jsx'
 import { WebsiteTask } from './WebsiteTask.jsx'
 
-export function WebsiteView({ site }) {
+export function WebsiteView({ site, onOpenHistory }) {
   const { token, github, data, loadError, selectedKey, setSelectedKey, busy, run } = site
   const active = data?.active ?? []
   const selected = active.find((task) => task.key === selectedKey) ?? null
@@ -55,9 +56,9 @@ export function WebsiteView({ site }) {
               <ul className="ct-web-published">
                 {data.published.map((item) => (
                   <li key={item.key}>
-                    <a href={item.url} target="_blank" rel="noopener noreferrer">
+                    <button type="button" className="ct-link-btn" onClick={() => onOpenHistory(workKey(item.pull))}>
                       {item.title}
-                    </a>{' '}
+                    </button>{' '}
                     <small>{new Date(item.updatedAt).toLocaleDateString([], { dateStyle: 'medium' })}</small>
                   </li>
                 ))}

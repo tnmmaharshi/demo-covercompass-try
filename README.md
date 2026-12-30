@@ -99,6 +99,8 @@ The **Website** tab works with the real repository:
 
 The **Live board** tab shows the same tasks by stage, with the newest result of every workflow, recent activity and what needs you. Select a task to open it. All of it comes from GitHub.
 
+The **History** tab keeps every finished task: what was asked, what the AI did, the changed files, and whether it was published. It is read from GitHub, so it is the same on every computer and stays after a merge.
+
 **Update** and **Run checks and preview** appear when a change is behind `main` or its newest version has not been checked.
 
 ## Local Commands
