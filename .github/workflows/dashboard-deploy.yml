@@ -49,4 +49,4 @@ jobs:
         working-directory: deploy/dashboard
         env:
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-        run: npx --yes netlify-cli@26.2.0 deploy --prod --no-build --dir dist --site ea69c32c-3b0c-4bf1-a814-b0f24da74cfd
+        run: npx --yes --ignore-scripts netlify-cli@26.2.0 deploy --prod --no-build --dir dist --site ea69c32c-3b0c-4bf1-a814-b0f24da74cfd

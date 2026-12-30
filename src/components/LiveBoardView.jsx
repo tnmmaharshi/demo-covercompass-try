@@ -43,7 +43,7 @@ export function LiveBoardView({ site, onOpenTask }) {
               <h2 id="live-board-heading">Tasks by stage</h2>
               <span className="ct-panel-meta">Select a task to open it</span>
             </div>
-            <div className="ct-board-grid" role="group" aria-label="Tasks by stage" tabIndex={0}>
+            <div className="ct-board-grid">
               {board.columns.map((column) => (
                 <div key={column.id} className={`ct-column ${column.id === 'blocked' ? 'is-blocked-col' : ''}`}>
                   <div className="ct-col-head">
