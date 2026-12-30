@@ -32,7 +32,7 @@ spec:
       containers:
         - name: web
           # Release agent bumps ONLY the immutable sha256 digest after Cosign/SLSA signing.
-          image: ghcr.io/tnmmaharshi/demo-covercompass-try@sha256:337dbb3d8bcdf47db7f15d7f61352c0f6c7d68aa9ae479335b86049372dfa001
+          image: ghcr.io/tnmmaharshi/demo-covercompass-try@sha256:ee8750732702211602e6304dab65f06386fad0700f5ece46926d7b0fed913bbb
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
