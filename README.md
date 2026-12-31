@@ -9,7 +9,7 @@ This repository has two separate parts:
 
 ## The Website
 
-A demo site for an invented bike repair shop. It is plain HTML and CSS with no build step.
+A demo site for CoverCompass, an invented insurance company. Its policies and prices are examples. It is plain HTML and CSS with no build step.
 
 ```bash
 npm run website     # then open http://localhost:5174
