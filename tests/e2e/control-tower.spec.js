@@ -13,7 +13,7 @@ async function openSample(page) {
 test.describe('Agentic SDLC Control Tower (Stage 3 Preview Gate)', () => {
   test('renders KPIs, flow board, and passes accessibility scan', async ({ page }) => {
     await openSample(page)
-    await expect(page.getByRole('heading', { name: 'Agentic SDLC Control Tower' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'Demo', exact: true })).toBeVisible()
     await expect(page.getByText('Tickets in flight')).toBeVisible()
     await expect(page.getByText('Demo flow board')).toBeVisible()
 

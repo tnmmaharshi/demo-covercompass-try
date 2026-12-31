@@ -5,17 +5,18 @@ export function SitePreview({ url, title }) {
   const [version, setVersion] = useState(0)
 
   return (
-    <div className="ct-web-preview">
-      <div className="ct-web-preview-bar">
-        <div className="ct-web-actions" role="group" aria-label="Preview size">
-          <button type="button" className="ct-btn" aria-pressed={!phone} onClick={() => setPhone(false)}>
+    <div className="ct-preview">
+      <div className="ct-preview-bar">
+        <div className="ct-segments" role="group" aria-label="Preview size">
+          <button type="button" aria-pressed={!phone} onClick={() => setPhone(false)}>
             Computer
           </button>
-          <button type="button" className="ct-btn" aria-pressed={phone} onClick={() => setPhone(true)}>
+          <button type="button" aria-pressed={phone} onClick={() => setPhone(true)}>
             Phone
           </button>
         </div>
-        <div className="ct-web-actions">
+        <span className="ct-address">{new URL(url).host}</span>
+        <div className="ct-actions">
           <button type="button" className="ct-btn" onClick={() => setVersion(version + 1)}>
             Reload preview
           </button>
@@ -24,6 +25,7 @@ export function SitePreview({ url, title }) {
           </a>
         </div>
       </div>
+      <div className="ct-screen">
       <iframe
         key={version}
         className={phone ? 'is-phone' : ''}
@@ -31,6 +33,7 @@ export function SitePreview({ url, title }) {
         title={title}
         sandbox="allow-scripts allow-same-origin allow-forms"
       />
+      </div>
     </div>
   )
 }

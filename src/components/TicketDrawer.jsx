@@ -142,7 +142,7 @@ export function TicketDrawer({ ticket, events, autonomyEnabled, onClose, onContr
             <p className="ct-action-result" role="status">
               {lastAction ? `${lastAction.time} · ${lastAction.detail}` : ''}
             </p>
-            <p className="ct-drawer-hint">
+            <p className="ct-hint">
               Every action is recorded in the Audit log tab with actor, ticket ID, and timestamp.
             </p>
           </section>
@@ -177,7 +177,7 @@ export function TicketDrawer({ ticket, events, autonomyEnabled, onClose, onContr
           <section className="ct-drawer-section">
             <h3>Acceptance Criteria</h3>
             {ticket.acceptanceCriteria.length === 0 && (
-              <p className="ct-empty-note">The Refiner has not written them yet.</p>
+              <p className="ct-empty">The Refiner has not written them yet.</p>
             )}
             <ul className="ct-check-list">
               {ticket.acceptanceCriteria.map((item) => (

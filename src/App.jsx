@@ -2,13 +2,14 @@ import { useEffect, useMemo, useReducer, useState } from 'react'
 import { ActivityPanel } from './components/ActivityPanel.jsx'
 import { AnalyticsRow } from './components/AnalyticsRow.jsx'
 import { ArchitectureAgentsView } from './components/ArchitectureAgentsView.jsx'
+import { DemoBar } from './components/DemoBar.jsx'
 import { FlowBoard } from './components/FlowBoard.jsx'
-import { Header } from './components/Header.jsx'
 import { HistoryView } from './components/HistoryView.jsx'
 import { KpiStrip } from './components/KpiStrip.jsx'
 import { LiveBoardView } from './components/LiveBoardView.jsx'
 import { NewIssueDialog } from './components/NewIssueDialog.jsx'
 import { PipelineView } from './components/PipelineView.jsx'
+import { Sidebar } from './components/Sidebar.jsx'
 import { SpendTable } from './components/SpendTable.jsx'
 import { TicketDrawer } from './components/TicketDrawer.jsx'
 import { WebsiteView } from './components/WebsiteView.jsx'
@@ -24,7 +25,6 @@ import {
 } from './data/mockData.js'
 import { computeAlerts, computeInFlightSummary, filterTickets } from './lib/controlTower.js'
 import { computeLiveMetrics } from './lib/liveMetrics.js'
-import { handleTabListKeys } from './lib/tabKeys.js'
 import {
   createInitialState,
   loadState,
@@ -39,9 +39,9 @@ const TABS = [
   { id: 'website', label: 'Website' },
   { id: 'live-board', label: 'Live board' },
   { id: 'history', label: 'History' },
-  { id: 'pipeline-gates', label: 'Pipeline & Gates' },
-  { id: 'agents-security', label: 'Agents & Security' },
-  { id: 'simulation', label: 'Demo' },
+  { id: 'pipeline-gates', label: 'Pipeline & Gates', reference: true },
+  { id: 'agents-security', label: 'Agents & Security', reference: true },
+  { id: 'simulation', label: 'Demo', reference: true },
 ]
 
 const EMPTY_STATE = createInitialState()
@@ -163,44 +163,13 @@ function App() {
 
   return (
     <div className="ct-shell">
-      <Header
-        showControls={activeTab === 'simulation'}
-        project={project}
-        team={team}
-        timeRange={timeRange}
-        autonomyEnabled={autonomyEnabled}
-        onProjectChange={setProject}
-        onTeamChange={setTeam}
-        onTimeRangeChange={setTimeRange}
-        onToggleAutonomy={() => dispatch({ type: 'toggle-autonomy', at: Date.now() })}
-        onNewIssue={() => setIsCreating(true)}
-        onClear={handleClear}
+      <Sidebar
+        tabs={TABS}
+        activeTab={activeTab}
+        onSelect={setActiveTab}
+        connected={Boolean(site.token)}
+        onDisconnect={site.disconnect}
       />
-
-      <nav className="ct-tab-bar" aria-label="Control tower views">
-        <div
-          className="ct-tab-list"
-          role="tablist"
-          aria-label="Control tower views"
-          onKeyDown={handleTabListKeys}
-        >
-          {TABS.map((tab) => (
-            <button
-              key={tab.id}
-              type="button"
-              role="tab"
-              id={`tab-${tab.id}`}
-              aria-selected={activeTab === tab.id}
-              aria-controls="view-panel"
-              tabIndex={activeTab === tab.id ? 0 : -1}
-              className={`ct-tab-btn ${activeTab === tab.id ? 'is-active' : ''}`}
-              onClick={() => setActiveTab(tab.id)}
-            >
-              {tab.label}
-            </button>
-          ))}
-        </div>
-      </nav>
 
       <main className="ct-main">
         <div
@@ -216,12 +185,24 @@ function App() {
         )}
         {activeTab === 'simulation' && (
           <>
+            <DemoBar
+              project={project}
+              team={team}
+              timeRange={timeRange}
+              autonomyEnabled={autonomyEnabled}
+              onProjectChange={setProject}
+              onTeamChange={setTeam}
+              onTimeRangeChange={setTimeRange}
+              onToggleAutonomy={() => dispatch({ type: 'toggle-autonomy', at: Date.now() })}
+              onNewIssue={() => setIsCreating(true)}
+              onClear={handleClear}
+            />
             <KpiStrip
               summary={computeInFlightSummary(filteredTickets)}
               preset={metrics.preset}
             />
             {sample && isFiltered && (
-              <p className="ct-scope-note">
+              <p className="ct-hint">
                 Filters apply to tickets, activity and alerts. Delivery metrics, spend and charts
                 cover all projects.
               </p>

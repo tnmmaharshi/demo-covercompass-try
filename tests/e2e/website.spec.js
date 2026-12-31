@@ -30,3 +30,26 @@ test('website navigation opens every page and marks the current one', async ({ p
     await expect(links.nth(i)).toHaveAttribute('aria-current', 'page')
   }
 })
+
+test('website compass shows the chosen policy, also with the keyboard', async ({ page }) => {
+  await page.goto('/')
+  const heading = (name) => page.getByRole('heading', { name: `${name} insurance` })
+  await expect(heading('Health')).toBeVisible()
+  await page.getByRole('radio', { name: 'Car' }).check()
+  await expect(heading('Car')).toBeVisible()
+  await expect(heading('Health')).toBeHidden()
+  await page.keyboard.press('ArrowRight')
+  await expect(heading('Travel')).toBeVisible()
+  await page.getByRole('link', { name: 'See what travel insurance covers' }).click()
+  await expect(page).toHaveURL(/policies.*#travel$/)
+})
+
+test('website contact form says that the demo sends nothing', async ({ page }) => {
+  await page.goto('/contact.html')
+  await page.getByLabel('Name').fill('A visitor')
+  await page.getByLabel('Phone number').fill('123')
+  await page.getByLabel('Email').fill('visitor@example.com')
+  await page.getByLabel('Message').fill('Hello')
+  await page.getByRole('button', { name: 'Send message' }).click()
+  await expect(page.getByRole('status')).toContainText('it was not sent')
+})

@@ -12,7 +12,7 @@ export function ActivityPanel({ events, onOpenTicket }) {
       <div className="ct-panel-head">
         <h2 id="activity-heading">Agent activity</h2>
         <div
-          className="ct-mini-tabs"
+          className="ct-segments"
           role="tablist"
           aria-label="Activity view"
           onKeyDown={handleTabListKeys}
@@ -22,7 +22,6 @@ export function ActivityPanel({ events, onOpenTicket }) {
             role="tab"
             aria-selected={tab === 'activity'}
             tabIndex={tab === 'activity' ? 0 : -1}
-            className={`ct-mini-tab ${tab === 'activity' ? 'is-active' : ''}`}
             onClick={() => setTab('activity')}
           >
             Live ({events.length})
@@ -32,7 +31,6 @@ export function ActivityPanel({ events, onOpenTicket }) {
             role="tab"
             aria-selected={tab === 'audit'}
             tabIndex={tab === 'audit' ? 0 : -1}
-            className={`ct-mini-tab ${tab === 'audit' ? 'is-active' : ''}`}
             onClick={() => setTab('audit')}
           >
             Audit log ({events.filter((e) => e.kind === 'control').length})
@@ -41,7 +39,7 @@ export function ActivityPanel({ events, onOpenTicket }) {
       </div>
 
       {displayed.length === 0 ? (
-        <p className="ct-empty-note">
+        <p className="ct-empty">
           {tab === 'audit'
             ? 'No control actions recorded yet.'
             : 'Nothing has happened yet. Create an issue to start the agents.'}
