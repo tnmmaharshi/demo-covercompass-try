@@ -11,7 +11,7 @@ export function WebsiteView({ site, onOpenHistory }) {
   const selected = active.find((task) => task.key === selectedKey) ?? null
 
   return (
-    <div className="ct-web">
+    <div className="ct-view">
       <GitHubBar site={site} title="Your website">
         <a href={LIVE_URL} target="_blank" rel="noopener noreferrer">
           {new URL(LIVE_URL).host}
@@ -20,21 +20,21 @@ export function WebsiteView({ site, onOpenHistory }) {
         <a href={`https://github.com/${REPO}`} target="_blank" rel="noopener noreferrer">
           {REPO}
         </a>
-        . Everything on this tab is real.
+        .
       </GitHubBar>
 
-      <div className="ct-web-grid">
-        <section className="ct-card" aria-labelledby="tasks-heading">
+      <div className="ct-split">
+        <section className="ct-panel" aria-labelledby="tasks-heading">
           <h2 id="tasks-heading">Tasks</h2>
-          {token && !data && !loadError && <p className="ct-web-empty">Loading from GitHub…</p>}
+          {token && !data && !loadError && <p className="ct-empty">Loading from GitHub…</p>}
           {data && active.length === 0 && (
-            <p className="ct-web-empty">No open tasks. Start one with “New website task”.</p>
+            <p className="ct-empty">No open tasks. Start one with “New website task”.</p>
           )}
-          <ul className="ct-web-list">
+          <ul className="ct-picker">
             <li>
               <button type="button" aria-pressed={!selected} onClick={() => setSelectedKey(null)}>
                 <strong>Live website</strong>
-                <span className="ct-web-status is-good">Online</span>
+                <span className="ct-badge is-good">Online</span>
               </button>
             </li>
             {active.map((task) => (
@@ -53,7 +53,7 @@ export function WebsiteView({ site, onOpenHistory }) {
           {data?.published.length > 0 && (
             <>
               <h3>Recently published</h3>
-              <ul className="ct-web-published">
+              <ul className="ct-published">
                 {data.published.map((item) => (
                   <li key={item.key}>
                     <button type="button" className="ct-link-btn" onClick={() => onOpenHistory(workKey(item.pull))}>
@@ -78,7 +78,7 @@ export function WebsiteView({ site, onOpenHistory }) {
             onSelect={setSelectedKey}
           />
         ) : (
-          <section className="ct-card" aria-labelledby="live-heading">
+          <section className="ct-panel" aria-labelledby="live-heading">
             <h2 id="live-heading">Live website</h2>
             <SitePreview url={LIVE_URL} title="Live website" />
           </section>

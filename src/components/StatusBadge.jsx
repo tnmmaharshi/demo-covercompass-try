@@ -13,7 +13,7 @@ const STATUS = {
 export function StatusBadge({ task: { status, isWebsite } }) {
   const [label, tone] = STATUS[status]
   return (
-    <span className={`ct-web-status is-${tone}`}>
+    <span className={`ct-badge is-${tone}`}>
       {status === 'ready' && !isWebsite ? 'Ready to merge' : label}
     </span>
   )

@@ -11,7 +11,7 @@ function Outcome({ entry }) {
     discarded: ['Not published', 'bad'],
     closed: ['Closed', 'idle'],
   }[entry.outcome]
-  return <span className={`ct-web-status is-${tone}`}>{label}</span>
+  return <span className={`ct-badge is-${tone}`}>{label}</span>
 }
 
 function HistoryDetails({ entry, github }) {
@@ -30,8 +30,8 @@ function HistoryDetails({ entry, github }) {
   }, [github, entry])
 
   return (
-    <section className="ct-card ct-web-task" aria-labelledby="history-task-heading">
-      <div className="ct-web-task-head">
+    <section className="ct-panel ct-task" aria-labelledby="history-task-heading">
+      <div className="ct-task-head">
         <h2 id="history-task-heading">{entry.title}</h2>
         <Outcome entry={entry} />
       </div>
@@ -40,11 +40,11 @@ function HistoryDetails({ entry, github }) {
         <p className="ct-history-text">{entry.request || entry.title}</p>
       </div>
       {error && (
-        <p className="ct-web-notice is-bad" role="alert">
+        <p className="ct-notice is-bad" role="alert">
           {error}
         </p>
       )}
-      {!details && !error && <p className="ct-web-empty">Loading from GitHub…</p>}
+      {!details && !error && <p className="ct-empty">Loading from GitHub…</p>}
       {details && (
         <>
           <div>
@@ -67,7 +67,7 @@ function HistoryDetails({ entry, github }) {
           ))}
         </>
       )}
-      <div className="ct-web-actions">
+      <div className="ct-actions">
         {entry.issueNumber && (
           <a className="ct-btn" href={entry.url} target="_blank" rel="noopener noreferrer">
             Open task #{entry.number} on GitHub
@@ -112,26 +112,26 @@ export function HistoryView({ site, selectedKey, onSelect }) {
   const visible = entries.filter((entry) => showAll || entry.isWebsite || entry === selected)
 
   return (
-    <div className="ct-web">
+    <div className="ct-view">
       <GitHubBar site={site} title="History">
         Every finished task stays here, published or not. GitHub keeps the records.
       </GitHubBar>
       {error && (
-        <p className="ct-web-notice is-bad" role="alert">
+        <p className="ct-notice is-bad" role="alert">
           {error}
         </p>
       )}
-      {token && !records && !error && !site.loadError && <p className="ct-web-empty">Loading from GitHub…</p>}
+      {token && !records && !error && !site.loadError && <p className="ct-empty">Loading from GitHub…</p>}
       {token && records && (
-        <div className="ct-web-grid">
-          <section className="ct-card" aria-labelledby="history-heading">
+        <div className="ct-split">
+          <section className="ct-panel" aria-labelledby="history-heading">
             <h2 id="history-heading">Finished tasks ({visible.length})</h2>
             <label className="ct-history-filter">
               <input type="checkbox" checked={showAll} onChange={(event) => setShowAll(event.target.checked)} />
               Also show project code
             </label>
-            {visible.length === 0 && <p className="ct-web-empty">Nothing is finished yet.</p>}
-            <ul className="ct-web-list ct-history-list">
+            {visible.length === 0 && <p className="ct-empty">Nothing is finished yet.</p>}
+            <ul className="ct-picker ct-history-list">
               {visible.map((entry) => (
                 <li key={entry.key}>
                   <button type="button" aria-pressed={entry === selected} onClick={() => onSelect(entry.key)}>
@@ -148,8 +148,8 @@ export function HistoryView({ site, selectedKey, onSelect }) {
           {selected ? (
             <HistoryDetails key={selected.key} entry={selected} github={github} />
           ) : (
-            <section className="ct-card">
-              <p className="ct-web-empty">Select a task to see what was asked, what the AI did and which files changed.</p>
+            <section className="ct-panel">
+              <p className="ct-empty">Select a task to see what was asked, what the AI did and which files changed.</p>
             </section>
           )}
         </div>

@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { describe, it } from 'node:test'
-import { LIVE_STAGES, WORKERS, buildLiveBoard } from '../../src/lib/liveBoard.js'
+import { TRACK, WORKERS, buildLiveBoard, trackOf } from '../../src/lib/liveBoard.js'
 
 const now = Date.parse('2026-01-02T12:00:00Z')
 const task = (number, status) => ({ key: `issue-${number}`, number, title: `Task ${number}`, status, isWebsite: true })
@@ -16,19 +16,23 @@ const kpi = (board, label) => board.kpis.find((card) => card.label === label)
 describe('live board', () => {
   it('is empty, not made up, when nothing has happened', () => {
     const board = build()
-    assert.deepEqual(board.columns.map((column) => column.tasks), LIVE_STAGES.map(() => []))
-    assert.deepEqual([board.events, board.attention], [[], []])
+    assert.deepEqual(board.bays.map((bay) => bay.strips), [[], [], []])
+    assert.deepEqual(board.events, [])
     assert.ok(board.workers.every((worker) => worker.label === 'No runs yet'))
-    assert.deepEqual(board.kpis.map((card) => card.value), ['0', '0', '–', '–', '0', '–', '0'])
+    assert.deepEqual(board.kpis.map((card) => card.value), ['–', '–', '0', '–', '0'])
   })
 
-  it('puts every task status in one column and lists what needs a person', () => {
+  it('sorts every task by whether it needs a person, and places it on the track', () => {
     const statuses = ['not-started', 'working', 'built', 'needs-checks', 'checking', 'ready', 'question', 'failed', 'checks-failed']
-    const board = build({ active: statuses.map((status, index) => task(index + 1, status)), published: [task(20)] })
-    const columns = Object.fromEntries(board.columns.map((column) => [column.id, column.tasks.map((item) => item.number)]))
-    assert.deepEqual(columns, { new: [1], build: [2], preview: [3], checks: [4, 5], ready: [6], published: [20], blocked: [7, 8, 9] })
-    assert.deepEqual(board.attention.map((item) => item.key), ['issue-1', 'issue-3', 'issue-4', 'issue-6', 'issue-7', 'issue-8', 'issue-9'])
-    assert.equal(kpi(board, 'Open tasks').sub, '2 moving on their own')
+    const published = { ...task(20), status: undefined, updatedAt: '2026-01-01T10:00:00Z' }
+    const { bays } = build({ active: statuses.map((status, index) => task(index + 1, status)), published: [published] })
+    assert.deepEqual(bays.map((bay) => bay.strips.map((strip) => strip.task.number)), [[1, 3, 4, 6, 7, 8, 9], [2, 5], [20]])
+    assert.deepEqual(bays[0].strips.filter((strip) => strip.tone === 'halted').map((strip) => strip.task.number), [7, 8, 9])
+    for (const { strips } of bays) assert.ok(strips.every((strip) => strip.next && strip.action))
+
+    const step = (status) => TRACK[trackOf({ status }).index]
+    assert.deepEqual(statuses.map(step), ['Asked', 'AI building', 'Preview', 'Checks', 'Checks', 'Ready', 'AI building', 'AI building', 'Checks'])
+    assert.deepEqual([step(undefined), trackOf({ status: 'failed' }).halted, trackOf({ status: 'ready' }).halted], ['Published', true, false])
   })
 
   it('shows the newest real result of each worker and ignores runs that did nothing', () => {

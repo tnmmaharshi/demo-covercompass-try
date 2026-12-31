@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { previewUrl } from '../lib/github.js'
 import { ChangedFiles } from './ChangedFiles.jsx'
 import { SitePreview } from './SitePreview.jsx'
+import { Track } from './Track.jsx'
 
 const CHECK_LABEL = { passed: 'Passed', failed: 'Failed', running: 'Running', missing: 'Not started' }
 
@@ -67,20 +68,21 @@ export function WebsiteTask({ task, badge, github, busy, run, onSelect }) {
   } else if (task.status === 'not-started') next = 'The AI has not been asked to do this yet.'
 
   return (
-    <section className="ct-card ct-web-task" aria-labelledby="task-heading">
-      <div className="ct-web-task-head">
+    <section className="ct-panel ct-task" aria-labelledby="task-heading">
+      <div className="ct-task-head">
         <h2 id="task-heading">{task.title}</h2>
         {badge}
       </div>
-      {next && <p>{next}</p>}
-      {pull && task.note && task.note !== next && <p className="ct-web-note">AI: {task.note}</p>}
+      <Track task={task} />
+      {next && <p className="ct-next">{next}</p>}
+      {pull && task.note && task.note !== next && <p className="ct-note">AI: {task.note}</p>}
       {detailError && (
-        <p className="ct-web-notice is-bad" role="alert">
+        <p className="ct-notice is-bad" role="alert">
           {detailError}
         </p>
       )}
 
-      <div className="ct-web-actions">
+      <div className="ct-actions">
         {pull && (
           <button type="button" className="ct-btn is-primary" disabled={busy || !canPublish} onClick={publish}>
             {task.isWebsite ? 'Publish to website' : 'Merge into project'}
@@ -132,7 +134,7 @@ export function WebsiteTask({ task, badge, github, busy, run, onSelect }) {
       {pull && task.isWebsite && <SitePreview key={sha} url={previewUrl(number)} title={`Preview of ${task.title}`} />}
 
       {task.isWebsite && task.status !== 'not-started' && (
-        <form className="ct-web-ask" onSubmit={ask}>
+        <form className="ct-ask" onSubmit={ask}>
           <label htmlFor="ai-request">{task.status === 'question' ? 'Your answer' : 'Ask the AI for a change'}</label>
           <textarea id="ai-request" name="request" rows={2} maxLength={2000} required placeholder="Make the button blue" />
           <button type="submit" className="ct-btn" disabled={busy || working}>
@@ -146,7 +148,7 @@ export function WebsiteTask({ task, badge, github, busy, run, onSelect }) {
           <summary>
             Checks: {checks.items.filter((item) => item.state === 'passed').length} of {checks.items.length} passed
           </summary>
-          <ul className="ct-web-checks">
+          <ul className="ct-checks">
             {checks.items.map((item) => (
               <li key={item.name} className={`is-${item.state}`}>
                 {item.url ? (

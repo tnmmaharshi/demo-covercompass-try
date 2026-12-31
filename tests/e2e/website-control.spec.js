@@ -79,7 +79,7 @@ test('shows only the live website before GitHub is connected', async ({ page }) 
   const github = await fakeGitHub(page)
   await page.goto('/')
   await expect(page.frameLocator('iframe[title="Live website"]').getByRole('heading', { name: 'Preview page' })).toBeVisible()
-  await expect(page.getByText('Connect GitHub to see the tasks')).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Connect GitHub to start' })).toBeVisible()
   await expect(page.getByRole('button', { name: /Add a form/ })).toHaveCount(0)
   await expectAccessible(page)
 
@@ -168,26 +168,27 @@ test('live board shows the same real tasks and follows a new one', async ({ page
   await expectAccessible(page)
   await connect(page)
 
-  const column = (name) => page.locator('.ct-column').filter({ has: page.getByRole('heading', { name, exact: true }) })
-  await expect(column('Preview').getByRole('button', { name: /#5 Add a form/ })).toBeVisible()
+  const bay = (name) => page.getByRole('region', { name })
+  await expect(bay('Needs you').getByRole('button', { name: 'Create preview: Add a form' })).toBeVisible()
   await expect(page.getByRole('listitem').filter({ hasText: 'AI coder' }).first()).toContainText('Passed')
   await expect(page.getByLabel('Activity entries')).toContainText('finished “Add a form”')
 
   await page.getByRole('button', { name: 'New website task' }).click()
   await page.getByLabel('What should change?').fill('Blue button')
   await page.getByRole('button', { name: 'Start the AI' }).click()
-  await expect(column('AI building').getByRole('button', { name: /#6 Blue button/ })).toBeVisible()
+  await expect(bay('Moving on its own').getByRole('heading', { name: 'Blue button' })).toBeVisible()
 
   github.comments[6] = [{ user: { login: 'github-actions[bot]' }, created_at: at(), body: '**This did not work.** No free model answered.' }]
   github.issues.find((issue) => issue.number === 6).comments = 1
   await page.getByRole('button', { name: 'Refresh' }).click()
-  await expect(column('Blocked').getByRole('button', { name: /#6 Blue button/ })).toBeVisible()
+  await expect(bay('Needs you').getByRole('button', { name: 'See why: Blue button' })).toBeVisible()
+  await expect(bay('Needs you').getByText('AI building, stopped here')).toBeVisible()
   await expectAccessible(page)
 
   await page.setViewportSize({ width: 360, height: 740 })
   expect(await page.locator('html').evaluate((html) => html.scrollWidth)).toBeLessThanOrEqual(360)
 
-  await column('Blocked').getByRole('button', { name: /#6 Blue button/ }).click()
+  await bay('Needs you').getByRole('button', { name: 'See why: Blue button' }).click()
   await expect(page.getByRole('tab', { name: 'Website' })).toHaveAttribute('aria-selected', 'true')
   await expect(page.getByRole('button', { name: 'Try again' })).toBeVisible()
 })

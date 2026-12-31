@@ -97,7 +97,7 @@ export function AnalyticsRow({
           <h2>Needs attention</h2>
           <span className="ct-panel-meta">{alerts.length} open</span>
         </div>
-        {alerts.length === 0 && <p className="ct-empty-note">Nothing needs you right now.</p>}
+        {alerts.length === 0 && <p className="ct-empty">Nothing needs you right now.</p>}
         <ul className="ct-alert-list">
           {alerts.map((alert) => {
             const inner = (

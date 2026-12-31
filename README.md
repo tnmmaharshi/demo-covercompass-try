@@ -97,7 +97,7 @@ The **Website** tab works with the real repository:
 4. Look at the preview, the checks and the changed files. **Ask the AI for a change** if needed.
 5. **Publish to website** merges it. This is possible only when every required check passed on the exact version shown and it is up to date with `main`. **Discard** closes it.
 
-The **Live board** tab shows the same tasks by stage, with the newest result of every workflow, recent activity and what needs you. Select a task to open it. All of it comes from GitHub.
+The **Live board** tab shows each task as a strip with its progress, the ones that need you first, and below them the newest result of every workflow and recent activity. All of it comes from GitHub.
 
 The **History** tab keeps every finished task: what was asked, what the AI did, the changed files, and whether it was published. It is read from GitHub, so it is the same on every computer and stays after a merge.
 

@@ -1,36 +1,43 @@
 import { formatDuration, median } from './liveMetrics.js'
 
-export const LIVE_STAGES = [
-  { id: 'new', label: 'New' },
-  { id: 'build', label: 'AI building' },
-  { id: 'preview', label: 'Preview' },
-  { id: 'checks', label: 'Checks' },
-  { id: 'ready', label: 'Ready' },
-  { id: 'published', label: 'Published' },
-  { id: 'blocked', label: 'Blocked' },
-]
+/** The way of every task, from the request to the live website. */
+export const TRACK = ['Asked', 'AI building', 'Preview', 'Checks', 'Ready', 'Published']
 
-const STAGE_OF = {
-  'not-started': 'new',
-  working: 'build',
-  built: 'preview',
-  'needs-checks': 'checks',
-  checking: 'checks',
-  ready: 'ready',
-  question: 'blocked',
-  failed: 'blocked',
-  'checks-failed': 'blocked',
+// Where each status is on the track, what comes next, and the button that leads there.
+// `person` marks the ones that wait for a person; `halted` the ones where something went wrong.
+const STATUS = {
+  'not-started': { index: 0, person: true, next: 'The AI has not started yet.', action: 'Start the AI' },
+  working: { index: 1, next: 'The AI is changing the website.', action: 'Open' },
+  question: { index: 1, person: true, halted: true, next: 'The AI asked you a question.', action: 'Answer' },
+  failed: { index: 1, person: true, halted: true, next: 'The AI could not finish.', action: 'See why' },
+  built: { index: 2, person: true, next: 'The AI is done. Create the preview.', action: 'Create preview' },
+  'needs-checks': { index: 3, person: true, next: 'The checks have not started.', action: 'Start checks' },
+  checking: { index: 3, next: 'The checks are running.', action: 'Open' },
+  'checks-failed': { index: 3, person: true, halted: true, next: 'A check failed.', action: 'See which' },
+  ready: { index: 4, person: true, next: 'All checks passed. Look at it, then publish.', action: 'Review' },
 }
 
-// What a person has to do next. Statuses that are missing here need nobody.
-const NEXT_STEP = {
-  'not-started': 'Start the AI on this task.',
-  question: 'The AI asked you a question.',
-  failed: 'The AI could not finish. Open it to see why and try again.',
-  built: 'The AI is done. Create the preview.',
-  'needs-checks': 'Start the checks.',
-  'checks-failed': 'A check failed. Open it to see which one.',
-  ready: 'All checks passed. Look at the preview and publish.',
+// A published task has no status any more.
+export const trackOf = ({ status }) => ({
+  index: STATUS[status]?.index ?? TRACK.length - 1,
+  halted: Boolean(STATUS[status]?.halted),
+})
+
+function buildBays(active, published) {
+  const strips = active.map((task) => {
+    const { person, halted, next, action } = STATUS[task.status]
+    return { task, next, action, tone: halted ? 'halted' : person ? 'attention' : 'moving' }
+  })
+  return [
+    { id: 'attention', label: 'Needs you', empty: 'Nothing needs you right now.', strips: strips.filter((strip) => strip.tone !== 'moving') },
+    { id: 'moving', label: 'Moving on its own', empty: 'No agent is working right now.', strips: strips.filter((strip) => strip.tone === 'moving') },
+    {
+      id: 'published',
+      label: 'Recently published',
+      empty: 'Nothing is published yet.',
+      strips: published.map((task) => ({ task, next: `On the website since ${formatDay(task.updatedAt)}.`, action: 'See history', tone: 'published' })),
+    },
+  ]
 }
 
 // The automation that really runs on GitHub, by workflow file.
@@ -67,11 +74,12 @@ const share = (list) => {
 
 const isAiPull = (pull) => pull.head.ref.startsWith('agent/feat/')
 
+const formatDay = (at) => new Date(at).toLocaleDateString([], { day: 'numeric', month: 'short' })
+
 function formatEventTime(at, now) {
   const date = new Date(at)
-  return date.toDateString() === new Date(now).toDateString()
-    ? date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
-    : date.toLocaleDateString([], { day: 'numeric', month: 'short' })
+  const time = date.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  return date.toDateString() === new Date(now).toDateString() ? time : `${formatDay(at)}, ${time}`
 }
 
 function buildEvents({ issues, pulls, runs, now }) {
@@ -109,11 +117,6 @@ export function buildLiveBoard({ active, published, issues, pulls, runs }, now =
   })
   const runsOf = (...files) => known.filter((run) => files.includes(run.worker.file))
 
-  const columns = LIVE_STAGES.map((stage) => ({
-    ...stage,
-    tasks: stage.id === 'published' ? published : active.filter((task) => STAGE_OF[task.status] === stage.id),
-  }))
-
   const workers = WORKERS.map((worker) => {
     const own = runsOf(worker.file)
     const latest = own.reduce((newest, run) => (newest?.id > run.id ? newest : run), null)
@@ -121,30 +124,17 @@ export function buildLiveBoard({ active, published, issues, pulls, runs }, now =
     return { ...worker, label, tone, url: latest?.html_url, ...share(own) }
   })
 
-  const attention = active
-    .filter((task) => NEXT_STEP[task.status])
-    .map((task) => ({
-      key: task.key,
-      title: `#${task.number} ${task.title}`,
-      detail: NEXT_STEP[task.status],
-      severity: STAGE_OF[task.status] === 'blocked' ? 'error' : 'warn',
-    }))
-
   const merged = pulls.filter((pull) => pull.merged_at)
   const aiMerged = merged.filter(isAiPull)
   const ai = share(runsOf('ai-coder.yml'))
   const checks = share(runsOf('pr-checks.yml', 'preview-checks.yml', 'policy-check.yml'))
   const uploads = runsOf('website-deploy.yml').filter((run) => run.event !== 'pull_request' && run.result === 'passed')
-  const moving = active.length - attention.length
 
   return {
-    columns,
+    bays: buildBays(active, published),
     workers,
-    attention,
     events: buildEvents({ issues, pulls, runs: known, now }),
     kpis: [
-      { label: 'Open tasks', value: `${active.length}`, sub: `${moving} moving on their own` },
-      { label: 'Need you', value: `${attention.length}`, sub: 'waiting for a person' },
       { label: 'AI success rate', value: ai.value, sub: `${ai.passed} of ${ai.finished} AI runs` },
       { label: 'Checks passed', value: checks.value, sub: `${checks.passed} of ${checks.finished} check runs` },
       { label: 'AI changes published', value: `${aiMerged.length}`, sub: `${merged.length} merged in total` },

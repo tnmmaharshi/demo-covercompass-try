@@ -1,27 +1,43 @@
+/* B612 was made for aircraft cockpit screens. Licence: assets/fonts/LICENSE.txt */
+@font-face {
+  font-family: B612;
+  src: url('./assets/fonts/b612-latin-400-normal.woff2') format('woff2');
+  font-weight: 400;
+  font-display: swap;
+}
+
+@font-face {
+  font-family: B612;
+  src: url('./assets/fonts/b612-latin-700-normal.woff2') format('woff2');
+  font-weight: 700;
+  font-display: swap;
+}
+
 :root {
-  --bg-page: #f1f5f9;
-  --bg-surface: #ffffff;
-  --bg-subtle: #f8fafc;
-  --bg-navy: #0c1626;
-  --bg-navy-card: #132136;
-  --border: #e2e8f0;
-  --border-dark: #22344d;
-  --text-main: #0f172a;
-  --text-muted: #475569;
-  --text-dim: #64748b;
-  --blue: #2563eb;
-  --blue-soft: #eff6ff;
-  --orange: #ea580c;
-  --amber: #d97706;
-  --amber-soft: #fffbeb;
-  --green: #15803d;
-  --green-soft: #dcfce7;
-  --red: #b91c1c;
-  --red-soft: #fef2f2;
-  --cyan: #38bdf8;
+  --ink: #12211f;
+  --muted: #4a5c59;
+  --page: #eef3f1;
+  --surface: #fff;
+  --tint: #f5f8f7;
+  --bay: #dde6e3;
+  --line: #cfdad7;
+  --line-strong: #75877f;
+  --tower: #0c3532;
+  --go: #0b6b5f;
+  --go-dark: #084c43;
+  --go-soft: #d8efe9;
+  --amber: #ffc845;
+  --amber-soft: #fff0c7;
+  --amber-ink: #6b4700;
+  --red: #b3261e;
+  --red-soft: #fde3e0;
+  --red-ink: #8c1d17;
+  --sky: #a9cdec;
+  --sky-soft: #dce9f8;
+  --sky-ink: #1c4b80;
   --radius: 10px;
-  --radius-sm: 6px;
-  --sans: Inter, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --radius-small: 5px;
+  --font: B612, 'Segoe UI', system-ui, sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 }
 
@@ -33,24 +49,68 @@
 
 body {
   margin: 0;
-  font-family: var(--sans);
+  background: var(--page);
+  color: var(--ink);
+  font: 400 14px/1.5 var(--font);
+}
+
+h1,
+h2,
+h3,
+p,
+ul,
+ol,
+dl,
+dd {
+  margin: 0;
+  padding: 0;
+}
+
+ul,
+ol {
+  list-style: none;
+}
+
+h1 {
+  font-size: 26px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+}
+
+h2 {
+  font-size: 17px;
+  line-height: 1.3;
+}
+
+h3 {
   font-size: 14px;
-  line-height: 1.4;
-  background: var(--bg-page);
-  color: var(--text-main);
-  -webkit-font-smoothing: antialiased;
+}
+
+small {
+  font-size: 12.5px;
 }
 
 button,
+input,
 select,
 textarea {
-  font-family: inherit;
+  font: inherit;
+  color: inherit;
 }
 
-button:focus-visible,
-select:focus-visible,
-textarea:focus-visible {
-  outline: 2px solid var(--blue);
+button,
+summary,
+select {
+  cursor: pointer;
+}
+
+a {
+  color: var(--go);
+  text-underline-offset: 2px;
+}
+
+:focus-visible {
+  outline: 3px solid var(--go);
   outline-offset: 2px;
 }
 
@@ -58,10 +118,8 @@ textarea:focus-visible {
   position: absolute;
   width: 1px;
   height: 1px;
-  padding: 0;
   margin: -1px;
   overflow: hidden;
-  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
   white-space: nowrap;
-  border: 0;
 }

@@ -5,7 +5,7 @@ export function ChangedFiles({ title = 'Changed files', files }) {
         {title}: {files.length}
       </summary>
       {files.map((file) => (
-        <div key={file.filename} className="ct-web-file">
+        <div key={file.filename} className="ct-file">
           <h3>
             {file.filename}{' '}
             <small>
